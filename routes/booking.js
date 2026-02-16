@@ -1,27 +1,32 @@
 const express = require("express");
 const router = express.Router();
-const Booking = require("../models/booking.js"); // adjust path if needed
+const Booking = require("../models/booking.js");
 const Listing = require("../models/listing.js");
 const { isLoggedIn } = require("../middleware.js");
 
-
 const preventOwnerBooking = async (req, res, next) => {
-  const { userId, listingId } = req.body;
-  const listing = await Listing.findById(listingId);
-  if (listing.owner.equals(userId)) {
+  const userId = req.user._id;
+  const { listingId } = req.body;
+  const listing = await Listing.findById(listingId).select("owner").lean();
+
+  if (!listing) {
+    req.flash("error", "Listing not found.");
+    return res.redirect("/listings");
+  }
+
+  if (String(listing.owner) === String(userId)) {
     req.flash("error", "You cannot book your own listing.");
     return res.redirect(`/listings/${listingId}`);
   }
+
   next();
 };
-
-
 
 router.get("/bookings/:id", isLoggedIn, async (req, res) => {
   const { id } = req.params;
 
   try {
-    const listing = await Listing.findById(id).populate("owner");
+    const listing = await Listing.findById(id).select("price").lean();
     if (!listing) {
       req.flash("error", "Listing not found");
       return res.redirect("/listings");
@@ -35,8 +40,8 @@ router.get("/bookings/:id", isLoggedIn, async (req, res) => {
 });
 
 router.post("/bookings", isLoggedIn, preventOwnerBooking, async (req, res) => {
-  const { userId, listingId, checkIn, checkOut, guests, totalPrice } = req.body;
-  console.log(req.body);
+  const userId = req.user._id;
+  const { listingId, checkIn, checkOut, guests, totalPrice } = req.body;
 
   if (!userId || !listingId || !checkIn || !checkOut || !totalPrice) {
     return res.status(400).json({ error: "Missing required fields" });
@@ -48,11 +53,11 @@ router.post("/bookings", isLoggedIn, preventOwnerBooking, async (req, res) => {
       listing: listingId,
       checkIn: new Date(checkIn),
       checkOut: new Date(checkOut),
-      guests: guests,
+      guests,
       totalPrice,
     });
 
-    res.redirect("/my/bookings")
+    res.redirect("/my/bookings");
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Booking failed" });
@@ -60,22 +65,24 @@ router.post("/bookings", isLoggedIn, preventOwnerBooking, async (req, res) => {
 });
 
 router.get("/my/bookings", isLoggedIn, async (req, res) => {
-  const bookings = await Booking.find({ user: req.user._id }).populate("listing");
-  res.render("bookings/mybookings", { bookings });
+  const bookings = await Booking.find({ user: req.user._id })
+    .select("listing checkIn checkOut guests totalPrice")
+    .populate({ path: "listing", select: "title image location country" })
+    .lean();
+
+  const safeBookings = bookings.filter((booking) => booking.listing);
+  res.render("bookings/mybookings", { bookings: safeBookings });
 });
-
-
 
 router.delete("/bookings/:id", isLoggedIn, async (req, res) => {
   try {
-    const booking = await Booking.findById(req.params.id);
+    const booking = await Booking.findById(req.params.id).select("user").lean();
     if (!booking) {
       req.flash("error", "Booking not found");
       return res.redirect("/my/bookings");
     }
 
-    // Allow only the user who created the booking to cancel
-    if (!booking.user.equals(req.user._id)) {
+    if (String(booking.user) !== String(req.user._id)) {
       req.flash("error", "Unauthorized");
       return res.redirect("/my/bookings");
     }
@@ -90,7 +97,4 @@ router.delete("/bookings/:id", isLoggedIn, async (req, res) => {
   }
 });
 
-
 module.exports = router;
-
-

@@ -3,18 +3,13 @@ const Listing = require("../models/listing.js");
 
 
 module.exports.createReview= async(req,res)=>{
-    let listing = await Listing.findById(req.params.id);
     let id=req.params.id;
     let newreview =new Review(req.body.review);
     newreview.author = req.user._id;
 
-    listing.reviews.push(newreview);
-
     await newreview.save();
-    await listing.save();
+    await Listing.findByIdAndUpdate(id, { $push: { reviews: newreview._id } });
 
-    console.log("review added successfully");
-    console.log(id);
     req.flash("success"," New Review Created");
     res.redirect(`/listings/${id}`);
 }

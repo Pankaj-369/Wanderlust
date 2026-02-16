@@ -31,11 +31,9 @@ const bookingSchema = new mongoose.Schema({
   }
 });
 
-// listingSchema.post("findOneAndDelete",async(listing)=>{
-// if(listing){
-//   await Review.deleteMany({_id:{$in: listing.reviews}});
-// }
-// });
+bookingSchema.index({ user: 1 });
+bookingSchema.index({ listing: 1 });
+bookingSchema.index({ createdAt: -1 });
 
 const Booking = mongoose.model("Booking", bookingSchema);
 module.exports = Booking;

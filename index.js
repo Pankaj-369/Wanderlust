@@ -35,9 +35,14 @@ async function main(){
 app.use(methodoverride('_method'));
 app.set('view engine', 'ejs');
 app.set('views',path.join(__dirname,'views'))
+app.disable("x-powered-by");
 app.use(express.urlencoded({extended:true}));
 app.engine('ejs', ejsMate);
-app.use(express.static(path.join(__dirname,"/public")));
+app.use(express.static(path.join(__dirname,"/public"), {
+    etag: true,
+    lastModified: true,
+    maxAge: "7d",
+}));
 app.use(express.json());
 const port = process.env.PORT || 3000 
 
@@ -54,7 +59,7 @@ const store=MongoStore.create({
     touchAfter:24 * 3600,
 });
 
-store.on("error",()=>{
+store.on("error",(err)=>{
     console.log("Error in mongo session store",err);
 })
 
@@ -62,7 +67,8 @@ const sessionOptions={
     store,
     secret:process.env.SECRET,
     resave:false,
-    saveUninitialized:true,
+    // Avoid creating MongoDB sessions for anonymous visitors.
+    saveUninitialized:false,
     cookie:{
         expires:Date.now() + 7 * 24 * 60 * 60 * 1000,
         maxAge: 7 * 24 * 60 * 60 * 1000,

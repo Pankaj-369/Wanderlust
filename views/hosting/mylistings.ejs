@@ -58,7 +58,7 @@
       <div class="col">
         <a href="/hosting/mylistings/<%=listing._id %>" class="listing-link">
           <div class="card listing-card h-100">
-            <img src="<%= listing.image.url %>" class="card-img-top" alt="listing image">
+            <img src="<%= listing.image.url %>" class="card-img-top" alt="listing image" loading="lazy" decoding="async">
             <div class="card-body">
               <div class="card-title"><%= listing.title %></div>
               <div class="card-price">

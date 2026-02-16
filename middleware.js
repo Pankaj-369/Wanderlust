@@ -21,8 +21,8 @@ module.exports.saveRedirectUrl=(req,res,next)=>{
 
 module.exports.isOwner=async(req,res,next)=>{
     const {id}=req.params;
-    let listing= await Listing.findById(id);
-    if(!listing.owner.equals(res.locals.currUser._id)){
+    let listing= await Listing.findById(id).select("owner").lean();
+    if(!listing || String(listing.owner) !== String(res.locals.currUser._id)){
         req.flash("error","You are not the Owner of this listing");
         return res.redirect(`/listings/${id}`);
     }
@@ -53,8 +53,8 @@ module.exports.validateReview= (req,res,next)=>{
 
 module.exports.isReviewAuthor=async(req,res,next)=>{
     const {id,reviewid}=req.params;
-    let review= await Review .findById(reviewid);
-    if(!review.author.equals(res.locals.currUser._id)){
+    let review= await Review.findById(reviewid).select("author").lean();
+    if(!review || String(review.author) !== String(res.locals.currUser._id)){
         req.flash("error","You are not the Author of this Review");
         return res.redirect(`/listings/${id}`);
     }

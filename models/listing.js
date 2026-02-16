@@ -46,6 +46,9 @@ const listingSchema = new Schema({
 
 });
 
+listingSchema.index({ category: 1 });
+listingSchema.index({ owner: 1 });
+listingSchema.index({ title: 1 });
 // listingSchema.index({ geometry: "2dsphere" });
 
 listingSchema.post("findOneAndDelete",async(listing)=>{

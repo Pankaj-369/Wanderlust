@@ -118,7 +118,7 @@
     <div class="col mb-4">
       <a href="/listings/<%= listing._id %>" class="listing-link">
         <div class="card listing-card h-100 shadow-sm">
-          <img src="<%= listing.image.url %>" class="card-img-top" alt="listing image" style="height: 20rem; object-fit: cover;">
+          <img src="<%= listing.image.url %>" class="card-img-top" alt="listing image" loading="lazy" decoding="async" style="height: 20rem; object-fit: cover;">
           <div class="card-body">
             <h5 class="card-title"><%= listing.title %></h5>
             <p class="text-muted mb-1"><%= listing.location %>, <%= listing.country %></p>

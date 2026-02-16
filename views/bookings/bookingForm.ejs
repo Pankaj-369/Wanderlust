@@ -6,7 +6,6 @@
     
     <form action="/bookings" method="POST" id="bookingForm">
       <input type="hidden" name="listingId" value="<%= listing._id %>">
-      <input type="hidden" name="userId" value="<%= currentUser._id %>">
       <input type="hidden" id="hiddenTotalPrice" name="totalPrice" value="0">
       <input type="hidden" id="pricePerNight" value="<%= listing.price %>">
 

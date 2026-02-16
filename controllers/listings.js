@@ -1,167 +1,159 @@
 const Listing = require("../models/listing");
+const ExpressError = require("../utils/ExpressError.js");
 
+const LIST_CARD_FIELDS = "title image price location country category";
+const DEFAULT_COORDINATES = [77.209, 28.6139];
 
-module.exports.index=async (req, res) => {
-  let category=req.query.category;
-  let searchitem=req.query.q;
-  let allListings;
-  
-  
-  if(category){
-     allListings = await Listing.find({category});
-  }
-  else{
-     allListings= await Listing.find({});
+module.exports.index = async (req, res) => {
+  const { category, q } = req.query;
+  const filter = {};
+
+  if (category) {
+    filter.category = category;
   }
 
-  if(searchitem){
-    allListings= await Listing.find({title:searchitem});
+  if (q && q.trim()) {
+    // Preserve existing behavior: explicit search takes precedence.
+    delete filter.category;
+    filter.title = q.trim();
   }
-    res.render('listings/index.ejs', { Listings:allListings,category});
 
-}
+  const allListings = await Listing.find(filter).select(LIST_CARD_FIELDS).lean();
+  res.render("listings/index.ejs", { Listings: allListings, category });
+};
 
-module.exports.searchListings=async (req, res) => {
-    const query=req.query.q;
-    const Listings= await Listing.find({title:query});
-    console.log(Listings);
-    res.render('listings/dum.ejs', { Listings:Listings});
-}
+module.exports.searchListings = async (req, res) => {
+  const query = (req.query.q || "").trim();
+  const filter = query ? { title: query } : {};
 
-module.exports.renderNewForm=async (req, res) => {
-    res.render('hosting/new.ejs');
-}
+  const listings = await Listing.find(filter).select(LIST_CARD_FIELDS).lean();
+  res.render("listings/dum.ejs", { Listings: listings });
+};
 
-module.exports.showListing=async(req,res)=>{
-    const id=req.params.id;
-    const listing= await Listing.findById(id)
+module.exports.renderNewForm = async (req, res) => {
+  res.render("hosting/new.ejs");
+};
+
+module.exports.showListing = async (req, res) => {
+  const { id } = req.params;
+  const listing = await Listing.findById(id)
+    .select("title description image price location country geometry owner reviews")
     .populate({
-        path:"reviews", 
-        populate:{
-             path:"author",
-        }  
+      path: "reviews",
+      select: "rating comment author",
+      populate: {
+        path: "author",
+        select: "username",
+      },
+      options: { sort: { _id: -1 } },
     })
-    .populate("owner");
+    .populate({
+      path: "owner",
+      select: "username",
+    })
+    .lean();
 
-      if (listing.geometry.coordinates[0]===0 && listing.geometry.coordinates[1]===0) {
-    try {
-      const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(listing.location)}`, {
-  headers: {
-    'User-Agent': 'wanderlust-app/1.0 (pankaj.kandpal24@gmail.com)',
-     "Accept": "application/json"
-  }
-});
-      const data = await geoRes.json();
-
-      if (data.length > 0) {
-        const lat = parseFloat(data[0].lat);
-        const lng = parseFloat(data[0].lon);
-
-        listing.geometry = {
-          type: "Point",
-          coordinates: [lng, lat]
-        };
-        await listing.save();
-        console.dir(`✅ Geocoded & saved: ${listing.title}`);
-      } else {
-        console.warn(`❌ No geo result for: ${listing.location}`);
-      }
-    } catch (err) {
-      console.error("❌ Geocoding failed:", err.message);
-    }
+  if (!listing) {
+    req.flash("error", "Listing you requested for does not exist!");
+    return res.redirect("/listings");
   }
 
-    
-    if(!listing){
-        req.flash("error","Listing you requested for does not exist!");
-        res.redirect("/listings");
-    }
-    res.render('listings/show.ejs', { listing:listing ,isHostRoute:false});
-}
-
-module.exports.createListing=async(req,res)=>{
-    let url = req.file.path;
-    let filename = req.file.filename;
-
-    let query=req.body.listing.location;
-let lon;
-let lat;
- const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${query}`, {
-  headers: {
-    'User-Agent': 'wanderlust-app/1.0 (pankaj.kandpal24@gmail.com)',
+  if (
+    !listing.geometry ||
+    !Array.isArray(listing.geometry.coordinates) ||
+    (listing.geometry.coordinates[0] === 0 && listing.geometry.coordinates[1] === 0)
+  ) {
+    listing.geometry = { type: "Point", coordinates: DEFAULT_COORDINATES };
   }
-});
 
-const data = await response.json();
+  res.render("listings/show.ejs", { listing, isHostRoute: false });
+};
 
-if (data.length > 0) {
-  lat = parseFloat(data[0].lat);
-  lon = parseFloat(data[0].lon);
-} else {
-  req.flash("error", "Could not locate the given address.");
-  return res.redirect("/listings/new");
-}
-        
-        const coordinates= {
-            type:"Point",
-            coordinates:[
-                lon,
-                lat
-            ],
-          };
+module.exports.createListing = async (req, res) => {
+  const url = req.file.path;
+  const filename = req.file.filename;
 
-    const newlisting =new Listing(req.body.listing);
-    newlisting.owner= req.user._id;
-    newlisting.image={url,filename};
-    newlisting.geometry=coordinates;
-    let result=await newlisting.save();
-    console.log(result);
-    req.flash("success","New Listing Created");
-    res.redirect('/listings');
-}
+  const query = req.body.listing.location;
+  let lon;
+  let lat;
 
-module.exports.renderEditForm=async(req,res)=>{
-    const id=req.params.id;
-    const listing= await Listing.findById(id);
-    if(!listing){
-        req.flash("error","Listing you requested for does not exist!");
-        res.redirect("/listings");
+  const response = await fetch(
+    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`,
+    {
+      headers: {
+        "User-Agent": "wanderlust-app/1.0 (pankaj.kandpal24@gmail.com)",
+      },
     }
-    
-    let originalImageUrl=listing.image.url;
-    console.log(originalImageUrl);
-    originalImageUrl=originalImageUrl.replace("/upload","/upload/w_250")
-    res.render('listings/edit.ejs', { listing,originalImageUrl });
-    
-}
+  );
 
-module.exports.updateListing= async(req,res)=>{
+  const data = await response.json();
 
-     if(!req.body){
-        throw new ExpressError(400,"Send valid data for listing");
-    }
-   const id=req.params.id;
-   const updatedListing=await Listing.findByIdAndUpdate(id,req.body.listing,{
-   new: true,
-   runValidators: true,
-   runSettersOnQuery: true
-});
-if(typeof req.file!== "undefined"){
-    let url = req.file.path;
-    let filename = req.file.filename;
+  if (data.length > 0) {
+    lat = parseFloat(data[0].lat);
+    lon = parseFloat(data[0].lon);
+  } else {
+    req.flash("error", "Could not locate the given address.");
+    return res.redirect("/listings/new");
+  }
 
-    updatedListing.image={url,filename};
+  const coordinates = {
+    type: "Point",
+    coordinates: [lon, lat],
+  };
+
+  const newlisting = new Listing(req.body.listing);
+  newlisting.owner = req.user._id;
+  newlisting.image = { url, filename };
+  newlisting.geometry = coordinates;
+  await newlisting.save();
+
+  req.flash("success", "New Listing Created");
+  res.redirect("/listings");
+};
+
+module.exports.renderEditForm = async (req, res) => {
+  const { id } = req.params;
+  const listing = await Listing.findById(id)
+    .select("title description image price country location")
+    .lean();
+
+  if (!listing) {
+    req.flash("error", "Listing you requested for does not exist!");
+    return res.redirect("/listings");
+  }
+
+  let originalImageUrl = listing.image.url;
+  originalImageUrl = originalImageUrl.replace("/upload", "/upload/w_250");
+  res.render("listings/edit.ejs", { listing, originalImageUrl });
+};
+
+module.exports.updateListing = async (req, res) => {
+  if (!req.body) {
+    throw new ExpressError(400, "Send valid data for listing");
+  }
+
+  const { id } = req.params;
+  const updatedListing = await Listing.findByIdAndUpdate(id, req.body.listing, {
+    new: true,
+    runValidators: true,
+    runSettersOnQuery: true,
+  });
+
+  if (typeof req.file !== "undefined") {
+    const url = req.file.path;
+    const filename = req.file.filename;
+
+    updatedListing.image = { url, filename };
     await updatedListing.save();
-}
-    console.log('Listing updated:', updatedListing);
-    req.flash("success","Listing Updated");
-    res.redirect(`/listings/${id}`);
-}
+  }
 
-module.exports.destroyListing= async(req,res)=>{
-    console.log('Delete request received', req.params.id);
-    const {id}=req.params;
-    await Listing.findByIdAndDelete(id);
-    req.flash("success","Listing Deleted");
-    res.redirect('/listings');
-}
+  req.flash("success", "Listing Updated");
+  res.redirect(`/listings/${id}`);
+};
+
+module.exports.destroyListing = async (req, res) => {
+  const { id } = req.params;
+  await Listing.findByIdAndDelete(id);
+  req.flash("success", "Listing Deleted");
+  res.redirect("/listings");
+};

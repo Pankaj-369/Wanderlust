@@ -4,6 +4,8 @@
 <% layout("/layouts/boilerplate.ejs") %>
 <% } %>
 
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
+
 <script>
   const cords = <%= JSON.stringify(listing.geometry.coordinates || [77.209, 28.6139]) %>;
   const listing = <%- JSON.stringify(listing) %>;
@@ -46,11 +48,11 @@
     </div><br>
 <% if(isHostRoute){ %>
     <div class="btns">
-    <a href="/listings/edit/<%=listing.id%>" 
+    <a href="/listings/edit/<%=listing._id%>" 
     class="btn btn-dark col-1 offset-3">Edit</a>
 
     <form method="post" 
-    action="/listings/<%=listing.id%>?_method=DELETE">
+    action="/listings/<%=listing._id%>?_method=DELETE">
     <button class="btn btn-dark offset-5 delete-btn">Delete </button>
     </form>
     </div>
@@ -100,7 +102,7 @@
               <p class="starability-result card-text" data-rating="<%= review.rating %>"></p>
               <p class="card-text"><%= review.comment %></p>
 
-              <% if (currUser && review.author._id.equals(currUser._id)) { %>
+              <% if (currUser && review.author && String(review.author._id) === String(currUser._id)) { %>
                 <form method="POST" action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE">
                   <button class="btn btn-sm btn-dark">Delete</button>
                 </form>
@@ -118,4 +120,5 @@
   </div>
 </div>
 
+<script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
 <script src="/js/map.js"></script>

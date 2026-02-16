@@ -14,7 +14,7 @@ router.route("/")
     upload.single('listing[image]'),
     wrapAsync(listingController.createListing)
 );
-router.get('/search',listingController.searchListings)
+router.get('/search', wrapAsync(listingController.searchListings))
 
 //new route
 router.get('/new',isLoggedIn,listingController.renderNewForm);
