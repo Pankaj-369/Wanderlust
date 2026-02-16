@@ -41,6 +41,11 @@ app.use(express.static(path.join(__dirname,"/public")));
 app.use(express.json());
 const port = process.env.PORT || 3000 
 
+// Keepalive/health probe endpoint with no DB-backed middleware.
+app.get("/health", (req, res) => {
+    res.status(200).type("text/plain").send("ok");
+});
+
 const store=MongoStore.create({
     mongoUrl:dbUrl,
     crypto:{
