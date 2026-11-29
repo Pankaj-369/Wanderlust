@@ -47,6 +47,10 @@ app.set('views',path.join(__dirname,'views'))
 app.disable("x-powered-by");
 app.use(express.urlencoded({extended:true}));
 app.engine('ejs', ejsMate);
+// Changes on every deploy. Added to CSS/JS links as ?v=... so browsers fetch
+// fresh files after a deploy instead of reusing the 7-day cached copy.
+app.locals.assetVersion = (process.env.RENDER_GIT_COMMIT || Date.now().toString(36)).slice(0, 8);
+
 app.use(express.static(path.join(__dirname,"/public"), {
     etag: true,
     lastModified: true,
