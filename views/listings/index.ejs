@@ -1,90 +1,8 @@
 <% layout("/layouts/boilerplate.ejs") %>
 
-<style>
-  #filters {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-  }
-
-  .filter {
-    text-align: center;
-    margin-right: 2rem;
-    margin-top: 2rem;
-    opacity: 0.7;
-    transition: all 0.3s ease;
-  }
-
-  .filter:hover {
-    opacity: 1;
-    cursor: pointer;
-    transform: scale(1.1);
-  }
-
-  .filter p {
-    font-size: 0.8rem;
-  }
-
-  .filter i {
-    font-size: 1.2rem;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-
-  .active-filter {
-    opacity: 1 !important;
-    border-bottom: 2px solid #fe424d;
-    font-weight: bold;
-  }
-
-  .filter-link {
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .tax-info {
-    display: none;
-  }
-
-  .tax-toggle {
-    border: 1px solid rgb(192, 184, 184);
-    border-radius: 1rem;
-    height: 3.5rem;
-    padding: 1rem;
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-  }
-
-  .form-check-input {
-    background-color: #ccc;
-    transition: background-color 0.3s ease;
-  }
-
-  .form-check-input:checked {
-    background-color: #fe424d;
-  }
-
-  .listing-link {
-    text-decoration: none;
-    color: inherit;
-  }
-
-  .listing-card {
-    transition: transform 0.3s ease;
-    border: none;
-  }
-
-  .listing-card:hover {
-    transform: scale(1.02);
-  }
-</style>
-
-<div id="filters">
-  <% const categories = [
+<%
+  const categories = [
+    { icon: "fa-border-all", label: "All" },
     { icon: "fa-fire", label: "Trending" },
     { icon: "fa-bed", label: "Rooms" },
     { icon: "fa-mountain-city", label: "Iconic Cities" },
@@ -94,51 +12,142 @@
     { icon: "fa-campground", label: "Camping" },
     { icon: "fa-cow", label: "Farms" },
     { icon: "fa-snowflake", label: "Arctic" }
-  ]; %>
+  ];
+  const sorts = [
+    { value: "recommended", label: "Recommended" },
+    { value: "price_asc", label: "Price: low to high" },
+    { value: "price_desc", label: "Price: high to low" },
+    { value: "newest", label: "Newest" }
+  ];
+  const sortParam = sort && sort !== "recommended" ? "&sort=" + sort : "";
+  const count = Listings.length;
+  const stays = count === 1 ? "stay" : "stays";
+  const GST = 0.18;
+  const inr = (n) => "₹" + Math.round(n || 0).toLocaleString("en-IN");
+%>
 
-  <% categories.forEach(cat => { %>
-    <div class="filter <%= category === cat.label ? 'active-filter' : '' %>">
-      <a href="/listings?category=<%= cat.label %>" class="filter-link">
-        <div><i class="fa-solid <%= cat.icon %>"></i></div>
-        <p><%= cat.label %></p>
+<nav class="wl-cats" aria-label="Categories">
+  <div class="wl-cats-track">
+    <% categories.forEach(cat => {
+         const isAll = cat.label === "All";
+         const active = isAll ? (!category && !q) : category === cat.label;
+         const href = isAll ? "/listings" + (sortParam ? "?" + sortParam.slice(1) : "")
+                            : "/listings?category=" + encodeURIComponent(cat.label) + sortParam; %>
+      <a href="<%= href %>" class="wl-cat <%= active ? 'is-active' : '' %>" <%= active ? 'aria-current=page' : '' %>>
+        <i class="fa-solid <%= cat.icon %>" aria-hidden="true"></i>
+        <span><%= cat.label %></span>
       </a>
-    </div>
-  <% }) %>
+    <% }) %>
+  </div>
+</nav>
 
-  <div class="tax-toggle">
-    <div class="form-check-reverse form-switch">
-      <input class="form-check-input" type="checkbox" role="switch" id="switchCheckDefault">
-      <label class="form-check-label" for="switchCheckDefault">Display total after taxes</label>
-    </div>
+<div class="wl-toolbar">
+  <div class="wl-summary">
+    <% if (q) { %>
+      <h1 class="wl-heading"><%= count %> <%= stays %> matching “<%= q %>”</h1>
+      <a class="wl-clear" href="/listings"><i class="fa-solid fa-xmark"></i> Clear search</a>
+    <% } else if (category) { %>
+      <h1 class="wl-heading"><%= count %> <%= stays %> in <%= category %></h1>
+    <% } else { %>
+      <h1 class="wl-heading">Explore <%= count %> <%= stays %></h1>
+    <% } %>
+  </div>
+
+  <div class="wl-controls">
+    <form method="get" action="/listings" class="wl-sort">
+      <% if (q) { %><input type="hidden" name="q" value="<%= q %>"><% } %>
+      <% if (category) { %><input type="hidden" name="category" value="<%= category %>"><% } %>
+      <label for="wl-sort-select" class="visually-hidden">Sort by</label>
+      <i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i>
+      <select id="wl-sort-select" name="sort" onchange="this.form.submit()">
+        <% sorts.forEach(s => { %>
+          <option value="<%= s.value %>" <%= sort === s.value ? "selected" : "" %>><%= s.label %></option>
+        <% }) %>
+      </select>
+      <noscript><button type="submit">Apply</button></noscript>
+    </form>
+
+    <label class="wl-tax" for="wl-tax-switch">
+      <span>Show total incl. GST</span>
+      <input type="checkbox" role="switch" id="wl-tax-switch">
+      <span class="wl-switch" aria-hidden="true"></span>
+    </label>
   </div>
 </div>
 
-<div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 mt-4">
-  <% Listings.forEach(listing => { %>
-    <div class="col mb-4">
-      <a href="/listings/<%= listing._id %>" class="listing-link">
-        <div class="card listing-card h-100 shadow-sm">
-          <img src="<%= listing.image.url %>" class="card-img-top" alt="listing image" loading="lazy" decoding="async" style="height: 20rem; object-fit: cover;">
-          <div class="card-body">
-            <h5 class="card-title"><%= listing.title %></h5>
-            <p class="text-muted mb-1"><%= listing.location %>, <%= listing.country %></p>
-            <p class="fw-bold text-dark mb-0">
-              ₹ <%= listing.price.toLocaleString("en-IN") %> / night
-              <i class="tax-info"> +18% GST</i>
+<% if (!count) { %>
+  <div class="wl-empty">
+    <div class="wl-empty-icon"><i class="fa-regular fa-compass"></i></div>
+    <h2>No stays found</h2>
+    <p><%= q ? "Try a different city, country or listing name." : "Nothing in this category yet. Check back soon." %></p>
+    <a class="wl-btn" href="/listings">Show all stays</a>
+  </div>
+<% } else { %>
+  <div class="wl-grid">
+    <% Listings.forEach(listing => {
+         const img = (listing.image && listing.image.url) || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=800&q=60"; %>
+      <article class="wl-card">
+        <a href="/listings/<%= listing._id %>" class="wl-card-link" aria-label="<%= listing.title %>">
+          <div class="wl-media">
+            <img src="<%= img %>" alt="<%= listing.title %>" loading="lazy" decoding="async">
+            <% if (listing.category) { %><span class="wl-chip"><%= listing.category %></span><% } %>
+          </div>
+          <div class="wl-info">
+            <div class="wl-row">
+              <h3 class="wl-title"><%= listing.title %></h3>
+              <% if (listing.avgRating) { %>
+                <span class="wl-rating" title="<%= listing.reviewCount %> review<%= listing.reviewCount === 1 ? '' : 's' %>">
+                  <i class="fa-solid fa-star" aria-hidden="true"></i>
+                  <%= listing.avgRating.toFixed(1) %>
+                  <span class="wl-muted">(<%= listing.reviewCount %>)</span>
+                </span>
+              <% } else { %>
+                <span class="wl-new">New</span>
+              <% } %>
+            </div>
+            <p class="wl-loc"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><%= [listing.location, listing.country].filter(Boolean).join(", ") %></p>
+            <p class="wl-price">
+              <span class="wl-price-base"><strong><%= inr(listing.price) %></strong> night</span>
+              <span class="wl-price-total"><strong><%= inr(listing.price * (1 + GST)) %></strong> night incl. GST</span>
             </p>
           </div>
-        </div>
-      </a>
-    </div>
-  <% }) %>
-</div>
+        </a>
+        <button type="button" class="wl-fav" data-id="<%= listing._id %>" aria-pressed="false" aria-label="Save <%= listing.title %>">
+          <i class="fa-solid fa-heart" aria-hidden="true"></i>
+        </button>
+      </article>
+    <% }) %>
+  </div>
+<% } %>
 
 <script>
-  let taxSwitch = document.getElementById("switchCheckDefault");
-  taxSwitch.addEventListener("click", () => {
-    let taxinfo = document.getElementsByClassName("tax-info");
-    for (let info of taxinfo) {
-      info.style.display = (info.style.display === "inline") ? "none" : "inline";
-    }
-  });
+  (() => {
+    // Tax toggle, remembered between visits.
+    const taxSwitch = document.getElementById("wl-tax-switch");
+    const applyTax = (on) => document.body.classList.toggle("wl-show-total", on);
+    taxSwitch.checked = localStorage.getItem("wl-show-total") === "1";
+    applyTax(taxSwitch.checked);
+    taxSwitch.addEventListener("change", () => {
+      localStorage.setItem("wl-show-total", taxSwitch.checked ? "1" : "0");
+      applyTax(taxSwitch.checked);
+    });
+
+    // Saved stays, kept in this browser.
+    const KEY = "wl-saved";
+    let saved;
+    try { saved = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch { saved = new Set(); }
+    document.querySelectorAll(".wl-fav").forEach((btn) => {
+      const id = btn.dataset.id;
+      btn.setAttribute("aria-pressed", saved.has(id));
+      btn.addEventListener("click", () => {
+        saved.has(id) ? saved.delete(id) : saved.add(id);
+        localStorage.setItem(KEY, JSON.stringify([...saved]));
+        btn.setAttribute("aria-pressed", saved.has(id));
+      });
+    });
+
+    // Keep the active category visible on narrow screens.
+    const active = document.querySelector(".wl-cat.is-active");
+    if (active) active.scrollIntoView({ block: "nearest", inline: "center" });
+  })();
 </script>
