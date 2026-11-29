@@ -85,7 +85,7 @@
     <!-- Center: Search -->
     <div class="collapse navbar-collapse justify-content-between" id="navbarContent">
       <form class="d-flex search-form" method="get" action="/listings">
-        <input class="form-control search-inp" name="q" type="search" placeholder="Search destination" />
+        <input class="form-control search-inp" name="q" type="search" placeholder="Search city, country or stay" aria-label="Search" value="<%= locals.q || '' %>" />
         <button class="search-btn" type="submit">
           <i class="fa-solid fa-magnifying-glass"></i>
         </button>

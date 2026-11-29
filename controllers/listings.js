@@ -4,22 +4,50 @@ const ExpressError = require("../utils/ExpressError.js");
 const LIST_CARD_FIELDS = "title image price location country category";
 const DEFAULT_COORDINATES = [77.209, 28.6139];
 
+const SORTS = {
+  recommended: null,
+  price_asc: { price: 1 },
+  price_desc: { price: -1 },
+  newest: { _id: -1 },
+};
+
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 module.exports.index = async (req, res) => {
-  const { category, q } = req.query;
+  const category = typeof req.query.category === "string" ? req.query.category : "";
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const sort = SORTS[req.query.sort] !== undefined ? req.query.sort : "recommended";
   const filter = {};
 
-  if (category) {
+  if (q) {
+    // Search matches any part of the title, city or country, ignoring case.
+    const re = new RegExp(escapeRegex(q), "i");
+    filter.$or = [{ title: re }, { location: re }, { country: re }];
+  } else if (category) {
     filter.category = category;
   }
 
-  if (q && q.trim()) {
-    // Preserve existing behavior: explicit search takes precedence.
-    delete filter.category;
-    filter.title = q.trim();
-  }
+  let query = Listing.find(filter)
+    .select(`${LIST_CARD_FIELDS} reviews`)
+    .populate({ path: "reviews", select: "rating" });
+  if (SORTS[sort]) query = query.sort(SORTS[sort]);
+  const docs = await query.lean();
 
-  const allListings = await Listing.find(filter).select(LIST_CARD_FIELDS).lean();
-  res.render("listings/index.ejs", { Listings: allListings, category });
+  const listings = docs.map(({ reviews = [], ...listing }) => {
+    const ratings = reviews.map((r) => r && r.rating).filter((n) => typeof n === "number");
+    return {
+      ...listing,
+      reviewCount: ratings.length,
+      avgRating: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null,
+    };
+  });
+
+  res.render("listings/index.ejs", {
+    Listings: listings,
+    category: q ? "" : category,
+    q,
+    sort,
+  });
 };
 
 module.exports.searchListings = async (req, res) => {
