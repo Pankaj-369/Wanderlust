@@ -7,7 +7,7 @@ const { MongoMemoryServer } = require("mongodb-memory-server-core");
 
 const Booking = require("../models/booking.js");
 const Listing = require("../models/listing.js");
-const { createBooking, cancelBooking, getBookedNights, BookingError, DATES_TAKEN } = require("../services/bookings.js");
+const { createBooking, cancelBooking, hostCancelBooking, getBookedNights, BookingError, DATES_TAKEN } = require("../services/bookings.js");
 const { parseDay, validateBooking } = require("../utils/bookingRules.js");
 
 // A fixed "today" so the tests give the same result on any day.
@@ -113,13 +113,47 @@ test("invalid dates like 30 February are rejected", () => {
 
 test("cancelling: only the owner, and only before check-in day", async () => {
   const upcoming = await book("2030-01-15", "2030-01-18");
-  await assert.rejects(cancelBooking({ bookingId: upcoming._id, userId: otherGuest, today: TODAY }), /only cancel your own/);
+  // Someone else's booking looks like it doesn't exist (we don't reveal other people's bookings).
+  await assert.rejects(cancelBooking({ bookingId: upcoming._id, userId: otherGuest, today: TODAY }), /Booking not found/);
 
   // On check-in day the stay has started, so it can't be cancelled.
   await assert.rejects(cancelBooking({ bookingId: upcoming._id, userId: guest, today: parseDay("2030-01-15") }), /already started or ended/);
 
   await cancelBooking({ bookingId: upcoming._id, userId: guest, today: TODAY });
-  assert.equal(await Booking.countDocuments(), 0);
+  const after = await Booking.findById(upcoming._id).lean();
+  assert.equal(after.status, "cancelled"); // kept as history, not deleted
+  assert.equal(after.cancelledBy, "guest");
+  assert.equal(after.nights, undefined); // dates released
+
+  await assert.rejects(cancelBooking({ bookingId: upcoming._id, userId: guest, today: TODAY }), /already cancelled/);
+});
+
+test("cancelled dates can be booked again", async () => {
+  const first = await book("2030-01-15", "2030-01-18");
+  await cancelBooking({ bookingId: first._id, userId: guest, today: TODAY });
+  const again = await createBooking({ userId: otherGuest, listingId: listing._id, checkIn: "2030-01-15", checkOut: "2030-01-18", guests: 1, today: TODAY });
+  assert.equal(again.status, "confirmed");
+  assert.deepEqual(await getBookedNights(listing._id, TODAY), ["2030-01-15", "2030-01-16", "2030-01-17"]);
+});
+
+test("new bookings remember the listing's host", async () => {
+  const b = await book("2030-01-15", "2030-01-16");
+  assert.equal(String(b.host), String(host));
+});
+
+test("host cancel: only the listing owner, a reason is required, before check-in", async () => {
+  const b = await book("2030-01-15", "2030-01-18");
+
+  await assert.rejects(hostCancelBooking({ bookingId: b._id, hostId: otherGuest, reason: "x", today: TODAY }), /Booking not found/);
+  await assert.rejects(hostCancelBooking({ bookingId: b._id, hostId: host, reason: "   ", today: TODAY }), /tell the guest why/);
+  await assert.rejects(hostCancelBooking({ bookingId: b._id, hostId: host, reason: "Repairs", today: parseDay("2030-01-15") }), /already started or ended/);
+
+  await hostCancelBooking({ bookingId: b._id, hostId: host, reason: "  Repairs that week  ", today: TODAY });
+  const after = await Booking.findById(b._id).lean();
+  assert.equal(after.status, "cancelled");
+  assert.equal(after.cancelledBy, "host");
+  assert.equal(after.cancelReason, "Repairs that week");
+  assert.equal(after.nights, undefined);
 });
 
 test("booked-nights endpoint data lists upcoming nights only", async () => {

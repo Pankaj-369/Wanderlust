@@ -15,7 +15,8 @@ async function run() {
   await mongoose.connect(process.env.ATLASDB_URL);
   await Booking.init(); // make sure the unique index exists first
 
-  const old = await Booking.find({ nights: { $exists: false } }).lean();
+  // Cancelled bookings have no nights on purpose (their dates are free again), so skip them.
+  const old = await Booking.find({ nights: { $exists: false }, status: { $ne: "cancelled" } }).lean();
   console.log(`Found ${old.length} booking(s) without nights.`);
 
   let updated = 0;

@@ -1,0 +1,44 @@
+<%
+  // Used by hosting/today.ejs and hosting/reservations.ejs.
+  // Expects: r (reservation), showDay; optional: isNew, allowCancel.
+  const stageLabel = { "upcoming": "Upcoming", "in-progress": "Staying now", "completed": "Completed", "cancelled": "Cancelled" };
+  const canCancel = typeof allowCancel !== "undefined" && allowCancel && r.stage === "upcoming";
+%>
+<article class="wl-row-card <%= ['completed', 'cancelled'].includes(r.stage) ? 'is-past' : '' %>">
+  <a href="/hosting/mylistings/<%= r.listing._id %>" class="wl-row-media">
+    <img src="<%= r.listing.image && r.listing.image.url %>" alt="<%= r.listing.title %>" loading="lazy" decoding="async">
+  </a>
+  <div class="wl-row-body">
+    <div class="wl-row-head">
+      <h3 class="wl-row-title"><%= r.listing.title %></h3>
+      <span class="wl-badges">
+        <% if (typeof isNew !== "undefined" && isNew) { %><span class="wl-badge wl-badge-new">New</span><% } %>
+        <span class="wl-badge wl-badge-<%= r.stage %>"><%= stageLabel[r.stage] %></span>
+      </span>
+    </div>
+    <p class="wl-loc"><i class="fa-solid fa-user"></i><%= r.user.username %> · <a href="mailto:<%= r.user.email %>" class="wl-link"><%= r.user.email %></a></p>
+    <dl class="wl-facts">
+      <div><dt>Check-in</dt><dd><%= showDay(r.checkIn) %></dd></div>
+      <div><dt>Check-out</dt><dd><%= showDay(r.checkOut) %></dd></div>
+      <div><dt>Guests</dt><dd><%= r.guests %></dd></div>
+      <div><dt>Total</dt><dd>₹<%= (r.totalPrice || 0).toLocaleString("en-IN") %> <span class="wl-muted">· <%= r.nights %> night<%= r.nights === 1 ? "" : "s" %></span></dd></div>
+    </dl>
+
+    <% if (r.stage === "cancelled") { %>
+      <p class="wl-note">
+        <% if (r.cancelledBy === "host") { %><strong>You cancelled:</strong> “<%= r.cancelReason %>”<% } else { %>The guest cancelled this booking.<% } %>
+      </p>
+    <% } %>
+
+    <% if (canCancel) { %>
+      <details class="wl-cancel">
+        <summary class="wl-btn-ghost wl-btn-danger">Cancel reservation</summary>
+        <form method="POST" action="/hosting/reservations/<%= r._id %>/cancel" class="wl-cancel-form">
+          <label for="reason-<%= r._id %>" class="wl-hint">Tell <%= r.user.username %> why. They'll see this in their trips.</label>
+          <textarea id="reason-<%= r._id %>" name="reason" rows="2" maxlength="300" required placeholder="e.g. Sorry, the property is under repair that week."></textarea>
+          <button class="wl-btn wl-btn-danger-solid" onclick="return confirm('Cancel this reservation? The dates will open up again.')">Confirm cancellation</button>
+        </form>
+      </details>
+    <% } %>
+  </div>
+</article>

@@ -655,3 +655,54 @@ html, body {
   .wl-stats { grid-template-columns: 1fr; }
   .wl-photo-edit { flex-direction: column; align-items: stretch; }
 }
+
+
+/* ===================== Host mode + booking status ===================== */
+/* "2 new" badge on Switch to hosting, and a dot on the mobile menu button */
+.wl-nav-pill { display: inline-flex; align-items: center; gap: 0.5rem; }
+.wl-count { background: var(--wl-brand); color: #fff; font-size: 0.72rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 999px; }
+.navbar-toggler { position: relative; }
+.wl-dot { position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--wl-brand); border: 2px solid #fff; }
+
+/* Hosting navbar tabs */
+.wl-nav-tabs { display: flex; gap: 0.25rem; margin: 0 auto; }
+.wl-nav-tabs .nav-link { padding: 0.5rem 1rem !important; border-radius: 999px; font-weight: 600; font-size: 0.95rem; color: var(--wl-muted) !important; }
+.wl-nav-tabs .nav-link:hover { color: var(--wl-ink) !important; background: var(--wl-soft); }
+.wl-nav-tabs .nav-link.is-active { color: var(--wl-ink) !important; background: var(--wl-soft); }
+.wl-nav-links .nav-link.is-active { background: var(--wl-soft); }
+
+/* Status badges */
+.wl-badges { display: inline-flex; gap: 0.4rem; flex: 0 0 auto; }
+.wl-badge-new { background: var(--wl-brand); color: #fff; }
+.wl-badge-cancelled { background: #fff0f1; color: #b4232c; }
+.wl-note { background: var(--wl-soft); border-radius: 10px; padding: 0.6rem 0.8rem; font-size: 0.88rem; color: var(--wl-ink); margin: 0 0 0.9rem; }
+
+/* Host cancel: a button that opens a small reason form */
+.wl-cancel { margin-top: auto; }
+.wl-cancel summary { list-style: none; width: fit-content; }
+.wl-cancel summary::-webkit-details-marker { display: none; }
+.wl-cancel[open] summary { margin-bottom: 0.75rem; }
+.wl-cancel-form { display: grid; gap: 0.5rem; max-width: 480px; }
+.wl-cancel-form textarea { width: 100%; padding: 0.6rem 0.8rem; border: 1px solid #d9d9de; border-radius: 12px; font: inherit; font-size: 0.92rem; resize: vertical; }
+.wl-cancel-form textarea:focus { outline: none; border-color: var(--wl-ink); }
+.wl-btn-danger-solid { background: #c0262f; width: fit-content; padding: 0.6rem 1.2rem; font-size: 0.9rem; }
+.wl-btn-danger-solid:hover { background: #a01f27; }
+
+/* Today page */
+.wl-today-section { margin-bottom: 2.5rem; }
+.wl-today-section .wl-page-head { margin-bottom: 1rem; }
+.wl-today-section .wl-page-head .wl-section-title { margin: 0; }
+.wl-section-count { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 0.4rem; margin-left: 0.35rem; border-radius: 999px; background: var(--wl-soft); font-size: 0.8rem; font-weight: 700; vertical-align: middle; }
+.wl-today-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.wl-today-card { padding: 1.25rem; }
+.wl-today-card h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.75rem; }
+.wl-today-card h3 i { color: var(--wl-muted); margin-right: 0.3rem; }
+.wl-today-item { display: block; padding: 0.6rem 0; border-top: 1px solid var(--wl-line); color: var(--wl-ink); text-decoration: none; font-size: 0.9rem; }
+.wl-today-item .wl-hint { display: block; }
+.wl-today-item:hover strong { text-decoration: underline; }
+
+@media (max-width: 767.98px) {
+  .wl-nav-tabs { margin: 0 0 0.75rem; }
+  .wl-today-grid { grid-template-columns: 1fr; }
+  .wl-row-head { flex-wrap: wrap; }
+}

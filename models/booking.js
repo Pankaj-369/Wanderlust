@@ -36,6 +36,28 @@ const bookingSchema = new mongoose.Schema({
     min: 1
   },
   totalPrice: Number, // always calculated on the server
+  // The listing's owner, copied here so the "new reservations" badge is one quick count.
+  host: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User"
+  },
+  // Bookings are confirmed instantly. Cancelling keeps the booking as history
+  // but removes its `nights`, so the dates can be booked again.
+  // Old bookings without a status count as confirmed.
+  status: {
+    type: String,
+    enum: ["confirmed", "cancelled"],
+    default: "confirmed"
+  },
+  cancelledAt: Date,
+  cancelledBy: {
+    type: String,
+    enum: ["guest", "host"]
+  },
+  cancelReason: {
+    type: String,
+    maxlength: 300
+  },
   createdAt: {
     type: Date,
     default: Date.now
@@ -45,11 +67,12 @@ const bookingSchema = new mongoose.Schema({
 bookingSchema.index({ user: 1 });
 bookingSchema.index({ listing: 1 });
 bookingSchema.index({ createdAt: -1 });
+bookingSchema.index({ host: 1, createdAt: -1 });
 
 // No double booking: the same listing can never have the same night twice.
 // MongoDB checks this itself, so two requests at the same moment cannot both win.
-// The partial filter skips old bookings saved before `nights` existed
-// (run scripts/backfill-booking-nights.js to add nights to them).
+// The partial filter skips bookings without `nights`: cancelled ones, and old ones
+// saved before `nights` existed (run scripts/backfill-booking-nights.js for those).
 bookingSchema.index(
   { listing: 1, nights: 1 },
   { unique: true, partialFilterExpression: { nights: { $exists: true } } }

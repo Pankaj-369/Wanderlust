@@ -1,0 +1,20 @@
+<% layout("/layouts/boilerplatehost.ejs") %>
+
+<div class="wl-page">
+  <h1 class="wl-page-title">Reservations</h1>
+
+  <% if (reservations.length === 0) { %>
+    <div class="wl-empty">
+      <div class="wl-empty-icon"><i class="fa-regular fa-calendar"></i></div>
+      <h2>No reservations yet</h2>
+      <p>When guests book your listings, they'll show up here.</p>
+      <a class="wl-btn" href="/hosting/mylistings">View my listings</a>
+    </div>
+  <% } else { %>
+    <div class="wl-list">
+      <% reservations.forEach((r) => { %>
+        <%- include("../includes/reservationCard.ejs", { r, showDay, allowCancel: true }) %>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
