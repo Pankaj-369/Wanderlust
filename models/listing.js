@@ -14,6 +14,13 @@ const listingSchema = new Schema({
     filename: String,
   },
   price: Number,
+  // Most guests allowed in one booking. Old listings get 10 automatically.
+  maxGuests: {
+    type: Number,
+    min: 1,
+    max: 50,
+    default: 10,
+  },
   location: String,
   country: String,
   reviews:[

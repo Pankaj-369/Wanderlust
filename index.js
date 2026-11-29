@@ -22,6 +22,7 @@ const flash=require("connect-flash");  // to flash message on time
 const passport=require("passport");
 const localStrategy=require("passport-local");
 const User=require("./models/user.js");
+const Booking=require("./models/booking.js");
 
 const dbUrl= process.env.ATLASDB_URL;
 
@@ -32,6 +33,11 @@ if(!dbUrl){
 
 main().then(()=>{
     console.log('Connected to MongoDB');
+    // Build the booking indexes. If the unique index can't be built,
+    // double-booking protection is off, so say so loudly instead of failing silently.
+    Booking.init()
+        .then(()=>console.log("Booking indexes ready"))
+        .catch((err)=>console.error("WARNING: booking indexes failed, double-booking protection is OFF:", err.message));
 }).catch((err)=>{
     console.error("Could not connect to MongoDB. Check that ATLASDB_URL is correct and the Atlas cluster exists.");
     console.error(err.message);
@@ -138,8 +144,23 @@ app.use((req,res,next)=>{
 })
 
 app.use((err,req,res,next)=>{
-    let {statusCode=500,message="Something went wrong"}=err;
-    res.render("error.ejs",{message});
+    let statusCode = err.statusCode || 500;
+    let message = err.message;
+
+    // A malformed id in the URL (e.g. /listings/abc) is "not found", not a crash.
+    if (err.name === "CastError") {
+        statusCode = 404;
+        message = "Page not found!";
+    }
+
+    // Unexpected errors: log the details for us, show a plain message to visitors.
+    // Their raw messages can contain file paths and code.
+    if (statusCode >= 500) {
+        console.error(err);
+        message = "Something went wrong. Please try again.";
+    }
+
+    res.status(statusCode).render("error.ejs",{message, statusCode});
 });
 
 

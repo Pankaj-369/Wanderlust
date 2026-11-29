@@ -2,7 +2,9 @@
 
    "scripts": {
 
-      "start": "node index.js"
+      "start": "node index.js",
+
+      "test": "node --test --test-concurrency=1 test/*.test.js"
 
    },
 
@@ -49,6 +51,12 @@
       "passport-local-mongoose": "^8.0.0",
 
       "react-date-range": "^2.0.1"
+
+   },
+
+   "devDependencies": {
+
+      "mongodb-memory-server-core": "^10.4.3"
 
    }
 
