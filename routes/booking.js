@@ -11,11 +11,7 @@ const {
   BookingError,
   DEFAULT_MAX_GUESTS,
 } = require("../services/bookings.js");
-const { todayUTC, formatDay, MAX_NIGHTS } = require("../utils/bookingRules.js");
-
-// Shows a date stored as UTC midnight, e.g. "3 Dec 2026", on any server clock.
-const showDay = (date) =>
-  date.toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+const { todayUTC, formatDay, showDay, stayStage, MAX_NIGHTS } = require("../utils/bookingRules.js");
 
 // Booking form
 router.get("/bookings/:id", isLoggedIn, async (req, res) => {
@@ -74,9 +70,7 @@ router.get("/my/bookings", isLoggedIn, async (req, res) => {
   const safeBookings = bookings
     .filter((booking) => booking.listing)
     .map((booking) => {
-      let stage = "upcoming";
-      if (booking.checkOut <= today) stage = "completed";
-      else if (booking.checkIn <= today) stage = "in-progress";
+      const stage = stayStage(booking.checkIn, booking.checkOut, today);
       const nights = Math.round((booking.checkOut - booking.checkIn) / 86400000);
       return { ...booking, stage, nights, canCancel: stage === "upcoming" };
     });
