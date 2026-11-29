@@ -25,8 +25,17 @@ const User=require("./models/user.js");
 
 const dbUrl= process.env.ATLASDB_URL;
 
+if(!dbUrl){
+    console.error("ATLASDB_URL is not set. Add it to the environment variables.");
+    process.exit(1);
+}
+
 main().then(()=>{
     console.log('Connected to MongoDB');
+}).catch((err)=>{
+    console.error("Could not connect to MongoDB. Check that ATLASDB_URL is correct and the Atlas cluster exists.");
+    console.error(err.message);
+    process.exit(1);
 })
 
 async function main(){
@@ -132,7 +141,7 @@ app.use((err,req,res,next)=>{
 
 
 app.listen(port, () => {
-    console.log('Server is running on port 3000');
+    console.log(`Server is running on port ${port}`);
 })
 
 

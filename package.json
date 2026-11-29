@@ -1,5 +1,11 @@
 {
 
+   "scripts": {
+
+      "start": "node index.js"
+
+   },
+
    "engines": {
 
       "node": "22.14.0"
