@@ -6,8 +6,10 @@ module.exports.listingSchema = Joi.object({
         description:Joi.string().required(),
         location:Joi.string().required(),
         country:Joi.string().required(),
-        price:Joi.number().required(),
-        image:Joi.string().allow("",null), 
+        price:Joi.number().min(0).required(),
+        image:Joi.string().allow("",null),
+        category:Joi.string().valid("Trending","Rooms","Iconic Cities","Mountains","Castles","Amazing Pools","Camping","Farms","Arctic"),
+        maxGuests:Joi.number().integer().min(1).max(50),
     }).required(),
 });
    

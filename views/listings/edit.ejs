@@ -64,6 +64,16 @@
         <div class="invalid-feedback">Please enter a valid price</div>
         </div>
 
+        <div class="mb-3 col-md-4">
+        <label for="maxGuests" class="form-label">Max guests</label>
+        <input type="number" id="maxGuests"
+        value="<%= listing.maxGuests || 10 %>"
+        name="listing[maxGuests]"
+        class="form-control" min="1" max="50" step="1"
+        required>
+        <div class="invalid-feedback">Enter a number from 1 to 50</div>
+        </div>
+
         <div class="mb-3 col-md-8">
         <label for="country" 
         class="form-label">

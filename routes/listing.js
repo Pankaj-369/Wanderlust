@@ -10,8 +10,8 @@ const upload = multer({ storage })
 router.route("/")
 .get(wrapAsync( listingController.index))
 .post(isLoggedIn,
+    upload.single('listing[image]'), // must run first: it reads the multipart form into req.body
     validateListing,
-    upload.single('listing[image]'),
     wrapAsync(listingController.createListing)
 );
 router.get('/search', wrapAsync(listingController.searchListings))

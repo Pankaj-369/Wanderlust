@@ -142,7 +142,7 @@ module.exports.createListing = async (req, res) => {
 module.exports.renderEditForm = async (req, res) => {
   const { id } = req.params;
   const listing = await Listing.findById(id)
-    .select("title description image price country location")
+    .select("title description image price maxGuests country location")
     .lean();
 
   if (!listing) {

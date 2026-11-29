@@ -1,68 +1,167 @@
 <% layout("/layouts/boilerplate.ejs") %>
 
-<div class="container d-flex justify-content-center align-items-center" style="min-height: 80vh;">
-  <div class="card shadow p-4" style="max-width: 600px; width: 100%;">
-    <h3 class="text-center mb-4 fw-bold">Book your stay</h3>
-    
-    <form action="/bookings" method="POST" id="bookingForm">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+
+<div class="wl-page wl-book">
+  <a href="/listings/<%= listing._id %>" class="wl-back"><i class="fa-solid fa-arrow-left"></i> Back to listing</a>
+  <h1 class="wl-page-title">Book your stay</h1>
+
+  <div class="wl-book-grid">
+    <form action="/bookings" method="POST" id="bookingForm" class="wl-panel" novalidate>
       <input type="hidden" name="listingId" value="<%= listing._id %>">
-      <input type="hidden" id="hiddenTotalPrice" name="totalPrice" value="0">
-      <input type="hidden" id="pricePerNight" value="<%= listing.price %>">
 
-      <!-- Check-In -->
-      <div class="mb-3">
-        <label for="checkIn" class="form-label">Check-In</label>
-        <input type="date" class="form-control" name="checkIn" id="checkIn" required>
+      <div class="wl-date-row">
+        <div class="wl-field">
+          <label for="checkIn">Check-in</label>
+          <input type="date" name="checkIn" id="checkIn" min="<%= today %>" required>
+        </div>
+        <div class="wl-field">
+          <label for="checkOut">Check-out</label>
+          <input type="date" name="checkOut" id="checkOut" required disabled>
+        </div>
       </div>
 
-      <!-- Check-Out -->
-      <div class="mb-3">
-        <label for="checkOut" class="form-label">Check-Out</label>
-        <input type="date" class="form-control" name="checkOut" id="checkOut" required>
+      <div class="wl-field">
+        <label for="guests">Guests <span class="wl-hint">(max <%= maxGuests %>)</span></label>
+        <input type="number" name="guests" id="guests" min="1" max="<%= maxGuests %>" step="1" value="1" required>
       </div>
 
-      <!-- Guests -->
-      <div class="mb-3">
-        <label for="guests" class="form-label">Guests</label>
-        <input type="number" class="form-control" name="guests" id="guests" min="1" value="1" required>
-      </div>
+      <p class="wl-legend"><span class="wl-legend-dot"></span> Greyed-out dates are already booked. Stays are 1–<%= maxNights %> nights.</p>
+      <div id="formError" class="wl-form-error" role="alert" hidden></div>
 
-      <!-- Price per Night -->
-      <div class="mb-2 fw-semibold text-muted">Price per Night</div>
-      <div class="text-danger fw-bold fs-5 mb-3">₹ <%= listing.price.toLocaleString("en-IN") %></div>
-
-      <!-- Total Price -->
-      <div class="mb-2 fw-semibold text-muted">Total Price</div>
-      <div id="totalPriceDisplay" class="text-success fw-bold fs-5">₹ 0</div>
-
-      <!-- Submit -->
-      <button type="submit" class="btn btn-danger w-100 mt-4">Book Now</button>
+      <button type="submit" class="wl-btn wl-btn-block">Book now</button>
+      <p class="wl-hint wl-center">The final price is calculated when you book.</p>
     </form>
+
+    <aside class="wl-panel wl-summary-card">
+      <img src="<%= listing.image && listing.image.url %>" alt="<%= listing.title %>" class="wl-summary-img">
+      <h2 class="wl-summary-title"><%= listing.title %></h2>
+      <p class="wl-loc"><i class="fa-solid fa-location-dot"></i><%= [listing.location, listing.country].filter(Boolean).join(", ") %></p>
+      <hr>
+      <div class="wl-line"><span id="nightsLabel">₹<%= listing.price.toLocaleString("en-IN") %> × 0 nights</span><span id="subtotal">₹0</span></div>
+      <div class="wl-line wl-line-total"><span>Total (preview)</span><span id="totalPriceDisplay">₹0</span></div>
+    </aside>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
 <script>
-  const checkIn = document.getElementById("checkIn");
-  const checkOut = document.getElementById("checkOut");
-  const totalPriceEl = document.getElementById("totalPriceDisplay");
-  const hiddenTotalPrice = document.getElementById("hiddenTotalPrice");
-  const pricePerNight = parseFloat(document.getElementById("pricePerNight").value);
+  (() => {
+    const listingId = "<%= listing._id %>";
+    const pricePerNight = <%= Number(listing.price) || 0 %>;
+    const maxGuests = <%= maxGuests %>;
+    const maxNights = <%= maxNights %>;
+    const today = "<%= today %>";
 
-  function updateTotalPrice() {
-    if (checkIn.value && checkOut.value) {
-      const inDate = new Date(checkIn.value);
-      const outDate = new Date(checkOut.value);
-      const diffTime = outDate - inDate;
-      const nights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      const total = nights > 0 ? nights * pricePerNight : 0;
-      totalPriceEl.innerText = `₹ ${total}`;
-      hiddenTotalPrice.value = total;
-    } else {
-      totalPriceEl.innerText = "₹ 0";
-      hiddenTotalPrice.value = 0;
+    const form = document.getElementById("bookingForm");
+    const checkIn = document.getElementById("checkIn");
+    const checkOut = document.getElementById("checkOut");
+    const guests = document.getElementById("guests");
+    const errorBox = document.getElementById("formError");
+    let booked = new Set();
+
+    // Day helpers working on "YYYY-MM-DD" strings, so time zones can't shift them.
+    const addDays = (day, n) => {
+      const [y, m, d] = day.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+    };
+    const nightsOf = (from, to) => {
+      const list = [];
+      for (let d = from; d < to; d = addDays(d, 1)) list.push(d);
+      return list;
+    };
+    // Last allowed check-out for a check-in: the first booked night after it
+    // (you can check out the morning someone else checks in), capped at maxNights.
+    const lastCheckOut = (from) => {
+      let d = addDays(from, 1);
+      for (let i = 1; i < maxNights && !booked.has(d); i++) d = addDays(d, 1);
+      return d;
+    };
+    const inr = (n) => "₹" + n.toLocaleString("en-IN");
+
+    function updatePreview() {
+      const n = checkIn.value && checkOut.value > checkIn.value ? nightsOf(checkIn.value, checkOut.value).length : 0;
+      document.getElementById("nightsLabel").textContent = `${inr(pricePerNight)} × ${n} night${n === 1 ? "" : "s"}`;
+      document.getElementById("subtotal").textContent = inr(n * pricePerNight);
+      document.getElementById("totalPriceDisplay").textContent = inr(n * pricePerNight);
     }
-  }
 
-  checkIn.addEventListener("change", updateTotalPrice);
-  checkOut.addEventListener("change", updateTotalPrice);
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.hidden = !msg;
+    }
+
+    // Same rules as the server. The server still checks everything again.
+    function validate() {
+      if (!checkIn.value || !checkOut.value) return "Please choose check-in and check-out dates.";
+      if (checkIn.value < today) return "Check-in date cannot be in the past.";
+      if (checkOut.value <= checkIn.value) return "Check-out must be after check-in.";
+      const nights = nightsOf(checkIn.value, checkOut.value);
+      if (nights.length > maxNights) return `You can book at most ${maxNights} nights at a time.`;
+      if (nights.some((d) => booked.has(d))) return "Some of those nights are already booked. Please pick other dates.";
+      const g = Number(guests.value);
+      if (!Number.isInteger(g) || g < 1 || g > maxGuests) return `Guests must be a whole number from 1 to ${maxGuests}.`;
+      return "";
+    }
+
+    let inPicker = null;
+    let outPicker = null;
+
+    function onCheckInChange() {
+      showError("");
+      if (!checkIn.value) {
+        checkOut.disabled = true;
+        return updatePreview();
+      }
+      const min = addDays(checkIn.value, 1);
+      const max = lastCheckOut(checkIn.value);
+      checkOut.disabled = false;
+      checkOut.min = min;
+      checkOut.max = max;
+      if (outPicker) {
+        outPicker._input.disabled = false;
+        outPicker.set("minDate", min);
+        outPicker.set("maxDate", max);
+      }
+      if (!checkOut.value || checkOut.value < min || checkOut.value > max) {
+        outPicker ? outPicker.setDate(min, true) : (checkOut.value = min);
+      }
+      updatePreview();
+    }
+
+    function setUpPickers() {
+      if (!window.flatpickr) return; // CDN failed: the plain date inputs still work
+      const common = { dateFormat: "Y-m-d", altInput: true, altFormat: "j M Y", disableMobile: true };
+      [checkIn, checkOut].forEach((el) => (el.type = "text"));
+      inPicker = flatpickr(checkIn, {
+        ...common,
+        minDate: today,
+        disable: [(date) => booked.has(flatpickr.formatDate(date, "Y-m-d"))],
+        onChange: onCheckInChange,
+      });
+      outPicker = flatpickr(checkOut, { ...common, minDate: addDays(today, 1), onChange: () => { showError(""); updatePreview(); } });
+      outPicker._input.disabled = true;
+    }
+
+    checkIn.addEventListener("change", onCheckInChange);
+    checkOut.addEventListener("change", updatePreview);
+
+    form.addEventListener("submit", (e) => {
+      const msg = validate();
+      if (msg) {
+        e.preventDefault();
+        showError(msg);
+      }
+    });
+
+    setUpPickers();
+    fetch(`/bookings/${listingId}/booked-nights`)
+      .then((r) => r.json())
+      .then((data) => {
+        booked = new Set(data.nights || []);
+        if (inPicker) inPicker.redraw();
+        if (checkIn.value) onCheckInChange();
+      })
+      .catch(() => {}); // the server still rejects taken dates
+  })();
 </script>
