@@ -481,9 +481,10 @@ html, body {
   font: inherit;
   font-size: 0.95rem;
   color: var(--wl-ink);
-  background: #fff;
+  background-color: #fff; /* not "background": that would remove the select's arrow */
   transition: border-color .2s, box-shadow .2s;
 }
+.wl-panel .form-select { padding-right: 2.25rem; }
 .wl-field input:focus, .wl-field select:focus, .wl-field textarea:focus,
 .wl-panel .form-control:focus, .wl-panel .form-select:focus {
   outline: none;
@@ -555,4 +556,102 @@ html, body {
   .wl-row-card { grid-template-columns: 1fr; }
   .wl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wl-panel { padding: 1.25rem; }
+}
+
+
+/* ===================== Navbar (guest + host) ===================== */
+.wl-nav { height: auto !important; min-height: 5rem; padding: 0.75rem 1.5rem !important; font-family: inherit; box-shadow: none; }
+.wl-nav .container-fluid { gap: 1rem; }
+.wl-nav-brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 800 !important; font-size: 1.2rem !important; color: var(--wl-brand) !important; letter-spacing: -0.02em; }
+.wl-nav-brand i { font-size: 1.9rem; }
+.wl-nav .navbar-collapse { gap: 1rem; }
+.wl-nav-links { display: flex; align-items: center; gap: 0.25rem; margin-left: auto; }
+.wl-nav-links .nav-link { padding: 0.5rem 0.85rem !important; border-radius: 999px; font-size: 0.92rem; font-weight: 600; color: var(--wl-ink) !important; margin: 0; }
+.wl-nav-links .nav-link:hover { background: var(--wl-soft); color: var(--wl-ink) !important; opacity: 1; }
+.wl-nav-pill { margin: 0 0.35rem; padding: 0.5rem 1rem; border: 1px solid var(--wl-line); border-radius: 999px; font-size: 0.92rem; font-weight: 600; color: var(--wl-ink); background: #fff; }
+.wl-nav-pill:hover { border-color: var(--wl-ink); color: var(--wl-ink); background: #fff; }
+
+.wl-search { flex: 1; max-width: 480px; margin: 0 auto; display: flex; align-items: center; border: 1px solid var(--wl-line); border-radius: 999px; padding: 0.3rem 0.3rem 0.3rem 1.2rem; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.05); transition: box-shadow .2s, border-color .2s; }
+.wl-search:focus-within { border-color: #c9c9cf; box-shadow: 0 4px 16px rgba(0,0,0,.1); }
+.wl-search-input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 0.92rem; color: var(--wl-ink); background: transparent; }
+.wl-search-btn { flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%; background: var(--wl-brand); color: #fff; transition: background .2s; }
+.wl-search-btn:hover { background: var(--wl-brand-dark); }
+
+/* Flash messages */
+.wl-flash { max-width: 720px; margin: 1.25rem auto 0; border: 0; border-radius: 12px; font-weight: 600; font-size: 0.92rem; }
+.wl-flash i { margin-right: 0.35rem; }
+
+/* ===================== Forms, auth, misc ===================== */
+.wl-narrow { max-width: 760px; margin: 0 auto; }
+.wl-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
+.wl-form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wl-panel .form-check { padding-left: 1.6em; }
+.wl-panel .form-check-label { display: inline; font-weight: 500; font-size: 0.92rem; }
+.wl-panel .form-check-input:checked { background-color: var(--wl-ink); border-color: var(--wl-ink); }
+.wl-photo-edit { display: flex; gap: 1rem; align-items: center; }
+.wl-photo-edit img { width: 140px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; flex: 0 0 auto; }
+.wl-photo-edit > div { flex: 1; min-width: 0; }
+.wl-photo-edit .wl-hint { display: block; margin-bottom: 0.4rem; }
+.wl-link { color: var(--wl-ink); font-weight: 700; text-decoration: underline; }
+.wl-link:hover { color: var(--wl-brand); }
+
+.wl-auth { display: flex; justify-content: center; padding: 3rem 0 4rem; }
+.wl-auth form { width: 100%; max-width: 420px; }
+.wl-auth-icon { width: 3.5rem; height: 3.5rem; margin: 0 auto 1rem; display: grid; place-items: center; border-radius: 50%; background: #fff0f1; color: var(--wl-brand); font-size: 1.6rem; }
+.wl-auth-title { font-size: 1.5rem; font-weight: 800; text-align: center; color: var(--wl-ink); margin: 0 0 0.35rem; }
+.wl-auth .wl-hint.wl-center:first-of-type { margin-bottom: 1.5rem; }
+.wl-error-code { font-size: 0.85rem; font-weight: 800; color: var(--wl-brand); letter-spacing: 0.1em; margin-bottom: 0.25rem; }
+
+.wl-btn-sm { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
+.wl-btn-wide { width: 100%; justify-content: center; padding: 0.75rem 1rem; }
+
+/* Host dashboard stats */
+.wl-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2.25rem; }
+.wl-stat { background: #fff; border: 1px solid var(--wl-line); border-radius: var(--wl-radius); padding: 1.1rem 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.wl-stat-label { font-size: 0.8rem; font-weight: 600; color: var(--wl-muted); }
+.wl-stat-value { font-size: 1.6rem; font-weight: 800; color: var(--wl-ink); letter-spacing: -0.02em; }
+
+/* ===================== Listing details page ===================== */
+.wl-show-head .wl-page-title { margin-bottom: 0.4rem; }
+.wl-show-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; color: var(--wl-ink); font-weight: 600; font-size: 0.92rem; margin-bottom: 1.25rem; }
+.wl-show-meta i { font-size: 0.8rem; margin-right: 0.2rem; }
+.wl-show-hero { border-radius: 20px; overflow: hidden; aspect-ratio: 21 / 9; background: var(--wl-soft); margin-bottom: 2rem; }
+.wl-show-hero img { width: 100%; height: 100%; object-fit: cover; }
+.wl-show-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 3rem; align-items: start; }
+.wl-section { padding-bottom: 2rem; margin-bottom: 2rem; border-bottom: 1px solid var(--wl-line); }
+.wl-section:last-child { border-bottom: 0; }
+.wl-section-title { font-size: 1.25rem; font-weight: 800; color: var(--wl-ink); margin-bottom: 1rem; letter-spacing: -0.01em; }
+.wl-section-title i { font-size: 1rem; }
+.wl-show-desc { color: #3d4249; line-height: 1.7; white-space: pre-line; margin: 0; }
+.wl-price-card { position: sticky; top: 6.5rem; }
+.wl-price-big { font-size: 1.05rem; margin: 0 0 0.2rem; color: var(--wl-ink); }
+.wl-price-big strong { font-size: 1.5rem; font-weight: 800; }
+.wl-price-card .wl-hint { display: block; margin-bottom: 1.25rem; }
+.wl-price-card .wl-btn-block { text-align: center; }
+.wl-map { height: 380px; border-radius: var(--wl-radius); overflow: hidden; z-index: 0; }
+
+.wl-reviews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; margin-bottom: 1.75rem; }
+.wl-review-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+.wl-avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--wl-ink); color: #fff; font-weight: 700; flex: 0 0 auto; }
+.wl-review-name { font-weight: 700; color: var(--wl-ink); }
+.wl-review .starability-result { transform: scale(0.6); transform-origin: left center; margin: -6px 0; }
+.wl-review-text { color: #3d4249; margin-bottom: 0.5rem; }
+.wl-review-form { margin-top: 0.5rem; }
+.wl-review-form-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 0.75rem; }
+.wl-field-label { font-size: 0.85rem; font-weight: 700; color: var(--wl-ink); float: none; width: auto; margin-bottom: 0.25rem; }
+
+@media (max-width: 767.98px) { /* navbar collapses below Bootstrap's md breakpoint */
+  .wl-nav .navbar-collapse { padding: 0.75rem 0 0.5rem; }
+  .wl-search { max-width: none; margin: 0 0 0.75rem; }
+  .wl-nav-links { align-items: flex-start; margin-left: 0; }
+  .wl-nav-pill { margin: 0.35rem 0; }
+}
+@media (max-width: 768px) {
+  .wl-show-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  .wl-price-card { position: static; order: -1; }
+  .wl-show-hero { aspect-ratio: 4 / 3; }
+  .wl-reviews { grid-template-columns: 1fr; }
+  .wl-form-grid, .wl-form-grid-2 { grid-template-columns: 1fr; }
+  .wl-stats { grid-template-columns: 1fr; }
+  .wl-photo-edit { flex-direction: column; align-items: stretch; }
 }

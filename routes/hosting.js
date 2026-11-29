@@ -4,12 +4,13 @@ const User = require("../models/user");
 const { isLoggedIn } = require("../middleware.js");
 const Listing = require("../models/listing.js");
 const Booking = require("../models/booking.js");
+const { todayUTC, stayStage, showDay } = require("../utils/bookingRules.js");
 
 const DEFAULT_COORDINATES = [77.209, 28.6139];
 
 router.get("/hostform", isLoggedIn, (req, res) => {
   if (req.user.isHost) {
-    req.flash("info", "You are already a host!");
+    req.flash("success", "You are already a host!"); // only success/error flashes are displayed
     return res.redirect("/hosting");
   }
   res.render("hosting/hostForm");
@@ -17,7 +18,7 @@ router.get("/hostform", isLoggedIn, (req, res) => {
 
 router.get("/mylistings", isLoggedIn, async (req, res) => {
   const listings = await Listing.find({ owner: req.user._id })
-    .select("title image price")
+    .select("title image price location country category maxGuests")
     .lean();
   res.render("hosting/mylistings", { Listings: listings });
 });
@@ -42,7 +43,7 @@ router.post("/hostform", isLoggedIn, async (req, res) => {
   } catch (err) {
     console.error("Error updating user to host:", err);
     req.flash("error", "Something went wrong. Please try again.");
-    res.redirect("/hostform");
+    res.redirect("/hosting/hostform");
   }
 });
 
@@ -60,8 +61,23 @@ router.get("/", isLoggedIn, async (req, res) => {
         .lean()
     : [];
 
-  const safeBookings = bookings.filter((booking) => booking.user && booking.listing);
-  res.render("hosting/OwnerDashboard", { bookings: safeBookings });
+  const today = todayUTC();
+  const safeBookings = bookings
+    .filter((booking) => booking.user && booking.listing)
+    .map((booking) => ({
+      ...booking,
+      stage: stayStage(booking.checkIn, booking.checkOut, today),
+      nights: Math.round((booking.checkOut - booking.checkIn) / 86400000),
+    }))
+    .sort((a, b) => (a.stage === "completed") - (b.stage === "completed") || a.checkIn - b.checkIn);
+
+  const stats = {
+    listings: listingIds.length,
+    upcoming: safeBookings.filter((b) => b.stage !== "completed").length,
+    earnings: safeBookings.reduce((sum, b) => sum + (b.totalPrice || 0), 0),
+  };
+
+  res.render("hosting/OwnerDashboard", { bookings: safeBookings, stats, showDay });
 });
 
 router.get("/mylistings/:id", isLoggedIn, async (req, res) => {
@@ -69,7 +85,7 @@ router.get("/mylistings/:id", isLoggedIn, async (req, res) => {
 
   try {
     const listing = await Listing.findById(id)
-      .select("title description image price location country geometry owner reviews")
+      .select("title description image price maxGuests location country geometry owner reviews")
       .populate({
         path: "reviews",
         select: "rating comment author",

@@ -1,110 +1,26 @@
-<style>
-  .navbar-custom {
-    padding: 0.8rem 2rem;
-    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.05);
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  }
-
-  .navbar-brand i {
-    font-size: 1.7rem;
-    color: #fe424d;
-  }
-
-  .search-form {
-    flex: 1;
-    max-width: 500px;
-    margin: 0 auto;
-  }
-
-  .search-inp {
-    border-radius: 25px;
-    padding: 0.5rem 1.5rem;
-    border: 1px solid #ddd;
-    outline: none;
-    transition: box-shadow 0.3s ease, border 0.3s ease;
-  }
-
-  .search-inp:focus {
-    border-color: #fe424d;
-    box-shadow: 0 0 6px rgba(254, 66, 77, 0.4);
-  }
-
-  .search-btn {
-    background-color: #fe424d;
-    color: #fff;
-    border-radius: 25px;
-    padding: 0.5rem 1.2rem;
-    margin-left: 0.5rem;
-    border: none;
-    transition: all 0.3s ease;
-  }
-
-  .search-btn:hover {
-    transform: scale(1.05);
-    background-color: #e53945;
-  }
-
-  .nav-link {
-    font-weight: 500;
-    color: #333;
-    margin-left: 1rem;
-    transition: color 0.2s ease;
-  }
-
-  .nav-link:hover {
-    color: #fe424d;
-  }
-
-  .btn-host {
-    background: none;
-    border: 1px solid #ddd;
-    border-radius: 20px;
-    padding: 0.3rem 1rem;
-    margin-left: 1rem;
-    font-weight: 500;
-    transition: 0.3s;
-  }
-
-  .btn-host:hover {
-    border-color: #fe424d;
-    color: #fe424d;
-  }
-</style>
-
-<nav class="navbar navbar-expand-md navbar-light bg-white border-bottom sticky-top navbar-custom">
+<nav class="navbar navbar-expand-md navbar-light bg-white border-bottom sticky-top wl-nav">
   <div class="container-fluid">
-    <!-- Left: Logo -->
-    <a class="navbar-brand" href="/listings"><i class="fa-regular fa-compass"></i></a>
-     <a class="nav-link" href="/listings">Explore</a>
+    <a class="navbar-brand wl-nav-brand" href="/listings"><i class="fa-regular fa-compass"></i><span>Wanderlust</span></a>
 
-    <!-- Toggle Button for mobile -->
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-label="Menu">
       <span class="navbar-toggler-icon"></span>
     </button>
 
-    <!-- Center: Search -->
-    <div class="collapse navbar-collapse justify-content-between" id="navbarContent">
-      <form class="d-flex search-form" method="get" action="/listings">
-        <input class="form-control search-inp" name="q" type="search" placeholder="Search city, country or stay" aria-label="Search" value="<%= locals.q || '' %>" />
-        <button class="search-btn" type="submit">
-          <i class="fa-solid fa-magnifying-glass"></i>
-        </button>
+    <div class="collapse navbar-collapse" id="navbarContent">
+      <form class="wl-search" method="get" action="/listings" role="search">
+        <input class="wl-search-input" name="q" type="search" placeholder="Search city, country or stay" aria-label="Search" value="<%= locals.q || '' %>" />
+        <button class="wl-search-btn" type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
       </form>
 
-      <!-- Right: Links -->
-      <div class="navbar-nav d-flex align-items-center">
-       
-
+      <div class="navbar-nav wl-nav-links">
         <% if (currUser) { %>
-          <a class="nav-link" href="/my/bookings">My Bookings</a>
+          <a class="nav-link" href="/my/bookings">My bookings</a>
         <% } %>
-
         <% if (!currUser?.isHost) { %>
-          <a href="/hosting/hostform" class="btn btn-host">Become a Host</a>
+          <a href="/hosting/hostform" class="btn wl-nav-pill">Become a host</a>
         <% } else { %>
-          <a href="/hosting" class="btn btn-host">Switch to Hosting</a>
+          <a href="/hosting" class="btn wl-nav-pill">Switch to hosting</a>
         <% } %>
-
         <% if (!currUser) { %>
           <a class="nav-link" href="/signup"><b>Sign up</b></a>
           <a class="nav-link" href="/login"><b>Log in</b></a>

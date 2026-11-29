@@ -1,60 +1,48 @@
 <% layout("/layouts/boilerplatehost.ejs") %>
-<style>
-  .card:hover {
-  transform: translateY(-4px);
-  transition: all 0.3s ease;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.1);
-}
-</style>
 
-<div class="container my-5">
-  
-  <h2 class="text-center mb-5 fw-bold display-6">Bookings Received on Your Listings</h2>
+<%
+  const stageLabel = { "upcoming": "Upcoming", "in-progress": "Staying now", "completed": "Completed" };
+%>
+
+<div class="wl-page">
+  <h1 class="wl-page-title">Hosting dashboard</h1>
+
+  <div class="wl-stats">
+    <div class="wl-stat"><span class="wl-stat-label">Listings</span><span class="wl-stat-value"><%= stats.listings %></span></div>
+    <div class="wl-stat"><span class="wl-stat-label">Upcoming &amp; current stays</span><span class="wl-stat-value"><%= stats.upcoming %></span></div>
+    <div class="wl-stat"><span class="wl-stat-label">Total booked</span><span class="wl-stat-value">₹<%= stats.earnings.toLocaleString("en-IN") %></span></div>
+  </div>
+
+  <h2 class="wl-section-title">Reservations</h2>
 
   <% if (bookings.length === 0) { %>
-    <div class="alert alert-warning text-center fs-5 py-4">
-      No bookings have been made for your listings yet.
+    <div class="wl-empty">
+      <div class="wl-empty-icon"><i class="fa-regular fa-calendar"></i></div>
+      <h2>No reservations yet</h2>
+      <p>When guests book your listings, they'll show up here.</p>
+      <a class="wl-btn" href="/hosting/mylistings">View my listings</a>
     </div>
   <% } else { %>
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 justify-content-center">
+    <div class="wl-list">
       <% bookings.forEach((booking) => { %>
-        <div class="col d-flex align-items-stretch">
-          <div class="card p-2 shadow-sm rounded-4 overflow-hidden w-100">
-            <img 
-              src="<%= booking.listing.image.url %>" 
-              class="card-img-top" 
-              style="height: 220px; object-fit: cover;"
-              alt="Listing image"
-              loading="lazy"
-              decoding="async"
-            >
-            <div class="card-body d-flex flex-column">
-              <h5 class="card-title fw-semibold"><%= booking.listing.title %></h5>
-              <p class="text-muted small mb-2">
-                <i class="bi bi-geo-alt-fill me-1"></i><%= booking.listing.location %>, <%= booking.listing.country %>
-              </p>
-
-              <p class="mb-1 small"><strong>Booked by:</strong> <%= booking.user.username %></p>
-              <p class="mb-1 small"><strong>Email:</strong> <%= booking.user.email %></p>
-
-              <p class="mb-1 small">
-                <strong>Check-in:</strong> <%= booking.checkIn.toDateString() %><br>
-                <strong>Check-out:</strong> <%= booking.checkOut.toDateString() %>
-              </p>
-
-              <p class="mb-1 small"><strong>Guests:</strong> <%= booking.guests %></p>
-
-              <div class="mt-auto d-flex justify-content-between align-items-center pt-3">
-                <span class="fw-bold text-success fs-5">
-                  ₹ <%= booking.totalPrice.toLocaleString("en-IN") %>
-                </span>
-                <a href="/hosting/mylistings/<%=booking.listing._id %>" class="btn btn-outline-dark btn-sm">
-                  View Listing
-                </a>
-              </div>
+        <article class="wl-row-card <%= booking.stage === 'completed' ? 'is-past' : '' %>">
+          <a href="/hosting/mylistings/<%= booking.listing._id %>" class="wl-row-media">
+            <img src="<%= booking.listing.image && booking.listing.image.url %>" alt="<%= booking.listing.title %>" loading="lazy" decoding="async">
+          </a>
+          <div class="wl-row-body">
+            <div class="wl-row-head">
+              <h3 class="wl-row-title"><%= booking.listing.title %></h3>
+              <span class="wl-badge wl-badge-<%= booking.stage %>"><%= stageLabel[booking.stage] %></span>
             </div>
+            <p class="wl-loc"><i class="fa-solid fa-user"></i><%= booking.user.username %> · <a href="mailto:<%= booking.user.email %>" class="wl-link"><%= booking.user.email %></a></p>
+            <dl class="wl-facts">
+              <div><dt>Check-in</dt><dd><%= showDay(booking.checkIn) %></dd></div>
+              <div><dt>Check-out</dt><dd><%= showDay(booking.checkOut) %></dd></div>
+              <div><dt>Guests</dt><dd><%= booking.guests %></dd></div>
+              <div><dt>Total</dt><dd>₹<%= (booking.totalPrice || 0).toLocaleString("en-IN") %> <span class="wl-muted">· <%= booking.nights %> night<%= booking.nights === 1 ? "" : "s" %></span></dd></div>
+            </dl>
           </div>
-        </div>
+        </article>
       <% }) %>
     </div>
   <% } %>

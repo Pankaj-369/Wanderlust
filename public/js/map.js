@@ -1,4 +1,6 @@
-const map = L.map('map').setView([cords[1], cords[0]], 13);
+// mapData is set by views/listings/show.ejs: { coords: [lng, lat], title, location }
+const [lng, lat] = mapData.coords;
+const map = L.map('map', { scrollWheelZoom: false }).setView([lat, lng], 13);
 
 L.tileLayer('https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=N6DyApA3NciVe9cOKwMP', {
   attribution: '&copy; MapTiler & OpenStreetMap contributors',
@@ -6,19 +8,13 @@ L.tileLayer('https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=N6DyAp
   zoomOffset: -1
 }).addTo(map);
 
-console.log(cords);
+// Build the popup as text, not HTML, so a listing title can't inject code.
+const popup = document.createElement('div');
+const title = document.createElement('strong');
+title.textContent = mapData.title;
+popup.append(title, document.createElement('br'), mapData.location);
 
-L.marker([cords[1], cords[0]])
+L.marker([lat, lng])
   .addTo(map)
-  .bindPopup(`<strong>${listing.title}</strong><br>${listing.location}`)
+  .bindPopup(popup)
   .openPopup();
-
-
-// nearby.forEach(l => {
-//   if (l.coordinates) {
-//     const [lng, lat] = l.coordinates;
-//     L.marker([lat, lng])
-//       .addTo(map)
-//       .bindPopup(`<strong>${l.title}</strong><br>${l.location}`);
-//   }
-// });

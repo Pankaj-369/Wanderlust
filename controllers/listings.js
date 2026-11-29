@@ -65,7 +65,7 @@ module.exports.renderNewForm = async (req, res) => {
 module.exports.showListing = async (req, res) => {
   const { id } = req.params;
   const listing = await Listing.findById(id)
-    .select("title description image price location country geometry owner reviews")
+    .select("title description image price maxGuests location country geometry owner reviews")
     .populate({
       path: "reviews",
       select: "rating comment author",

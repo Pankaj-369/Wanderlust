@@ -33,6 +33,18 @@ function todayUTC(now = new Date()) {
   return parseDay(ymd);
 }
 
+// Date stored as UTC midnight -> "3 Dec 2026", the same on any server clock.
+function showDay(date) {
+  return date.toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+}
+
+// Where a stay is relative to today: "upcoming", "in-progress" or "completed".
+function stayStage(checkIn, checkOut, today = todayUTC()) {
+  if (checkOut <= today) return "completed";
+  if (checkIn <= today) return "in-progress";
+  return "upcoming";
+}
+
 function addDays(date, n) {
   return new Date(date.getTime() + n * DAY_MS);
 }
@@ -69,6 +81,8 @@ module.exports = {
   parseDay,
   formatDay,
   todayUTC,
+  showDay,
+  stayStage,
   addDays,
   nightsBetween,
   validateBooking,

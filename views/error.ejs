@@ -1,7 +1,9 @@
 <% layout("/layouts/boilerplate")  %>
 
-<div class="row mt-3">
-    <div class="alert alert-danger col-6 offset-3" role="alert">
-  <p class="alert-heading"><%= message  %></p>
-    </div>
+<div class="wl-empty">
+  <div class="wl-empty-icon"><i class="fa-regular fa-compass"></i></div>
+  <% if (typeof statusCode !== "undefined" && statusCode) { %><p class="wl-error-code"><%= statusCode %></p><% } %>
+  <h2><%= message %></h2>
+  <p>Let's get you back on track.</p>
+  <a class="wl-btn" href="/listings">Back to all stays</a>
 </div>
