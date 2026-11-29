@@ -1,0 +1,86 @@
+<% layout("/layouts/boilerplatehost.ejs") %>
+
+<%
+  const { fresh, checkingIn, checkingOut, stayingNow, upcoming, cancelled } = sections;
+  const nothingToday = !checkingIn.length && !checkingOut.length && !stayingNow.length;
+  const firstName = currUser.username;
+%>
+
+<div class="wl-page">
+  <h1 class="wl-page-title">Welcome back, <%= firstName %></h1>
+
+  <div class="wl-stats">
+    <div class="wl-stat"><span class="wl-stat-label">Listings</span><span class="wl-stat-value"><%= stats.listings %></span></div>
+    <div class="wl-stat"><span class="wl-stat-label">Upcoming &amp; current stays</span><span class="wl-stat-value"><%= stats.upcoming %></span></div>
+    <div class="wl-stat"><span class="wl-stat-label">Total booked</span><span class="wl-stat-value">₹<%= stats.earnings.toLocaleString("en-IN") %></span></div>
+  </div>
+
+  <% if (!stats.listings) { %>
+    <div class="wl-empty">
+      <div class="wl-empty-icon"><i class="fa-solid fa-house"></i></div>
+      <h2>Add your first listing</h2>
+      <p>Once guests start booking, today's check-ins and new reservations show up here.</p>
+      <a class="wl-btn" href="/listings/new">Add a listing</a>
+    </div>
+  <% } else { %>
+
+    <section class="wl-today-section">
+      <h2 class="wl-section-title">Today</h2>
+      <% if (nothingToday) { %>
+        <p class="wl-hint">No check-ins, check-outs or guests staying today.</p>
+      <% } else { %>
+        <div class="wl-today-grid">
+          <% [["Checking in", checkingIn, "fa-right-to-bracket"], ["Checking out", checkingOut, "fa-right-from-bracket"], ["Staying now", stayingNow, "fa-bed"]].forEach(([label, list, icon]) => { %>
+            <div class="wl-panel wl-today-card">
+              <h3><i class="fa-solid <%= icon %>"></i> <%= label %> <span class="wl-section-count"><%= list.length %></span></h3>
+              <% if (!list.length) { %><p class="wl-hint">None</p><% } %>
+              <% list.forEach((r) => { %>
+                <a class="wl-today-item" href="/hosting/reservations">
+                  <strong><%= r.user.username %></strong> · <%= r.listing.title %>
+                  <span class="wl-hint"><%= r.guests %> guest<%= r.guests === 1 ? "" : "s" %> · until <%= showDay(r.checkOut) %></span>
+                </a>
+              <% }) %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="wl-today-section">
+      <h2 class="wl-section-title">
+        New reservations <%= hadVisitedBefore ? "since your last visit" : "this week" %>
+        <span class="wl-section-count"><%= fresh.length %></span>
+      </h2>
+      <% if (fresh.length) { %>
+        <div class="wl-list">
+          <% fresh.forEach((r) => { %><%- include("../includes/reservationCard.ejs", { r, showDay, isNew: true }) %><% }) %>
+        </div>
+      <% } else { %>
+        <p class="wl-hint">No new reservations. We'll show a badge on “Switch to hosting” when one comes in.</p>
+      <% } %>
+    </section>
+
+    <section class="wl-today-section">
+      <div class="wl-page-head">
+        <h2 class="wl-section-title">Coming up</h2>
+        <a href="/hosting/reservations" class="wl-btn-ghost">All reservations</a>
+      </div>
+      <% if (upcoming.length) { %>
+        <div class="wl-list">
+          <% upcoming.forEach((r) => { %><%- include("../includes/reservationCard.ejs", { r, showDay }) %><% }) %>
+        </div>
+      <% } else { %>
+        <p class="wl-hint"><%= fresh.length ? "Nothing else coming up beyond the new reservations above." : "No upcoming stays." %></p>
+      <% } %>
+    </section>
+
+    <% if (cancelled.length) { %>
+      <section class="wl-today-section">
+        <h2 class="wl-section-title">Recent cancellations</h2>
+        <div class="wl-list">
+          <% cancelled.forEach((r) => { %><%- include("../includes/reservationCard.ejs", { r, showDay }) %><% }) %>
+        </div>
+      </section>
+    <% } %>
+  <% } %>
+</div>

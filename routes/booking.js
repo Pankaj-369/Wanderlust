@@ -11,7 +11,7 @@ const {
   BookingError,
   DEFAULT_MAX_GUESTS,
 } = require("../services/bookings.js");
-const { todayUTC, formatDay, showDay, stayStage, MAX_NIGHTS } = require("../utils/bookingRules.js");
+const { todayUTC, formatDay, showDay, bookingStage, STAGE_ORDER, MAX_NIGHTS } = require("../utils/bookingRules.js");
 
 // Booking form
 router.get("/bookings/:id", isLoggedIn, async (req, res) => {
@@ -62,7 +62,7 @@ router.post("/bookings", isLoggedIn, async (req, res) => {
 router.get("/my/bookings", isLoggedIn, async (req, res) => {
   const today = todayUTC();
   const bookings = await Booking.find({ user: req.user._id })
-    .select("listing checkIn checkOut guests totalPrice")
+    .select("listing checkIn checkOut guests totalPrice status cancelledBy cancelReason")
     .populate({ path: "listing", select: "title image location country" })
     .sort({ checkIn: 1 })
     .lean();
@@ -70,13 +70,13 @@ router.get("/my/bookings", isLoggedIn, async (req, res) => {
   const safeBookings = bookings
     .filter((booking) => booking.listing)
     .map((booking) => {
-      const stage = stayStage(booking.checkIn, booking.checkOut, today);
+      const stage = bookingStage(booking, today);
       const nights = Math.round((booking.checkOut - booking.checkIn) / 86400000);
       return { ...booking, stage, nights, canCancel: stage === "upcoming" };
     });
 
-  // Upcoming and current stays first, finished ones last.
-  safeBookings.sort((a, b) => (a.stage === "completed") - (b.stage === "completed"));
+  // Current and upcoming stays first, then completed, then cancelled.
+  safeBookings.sort((a, b) => STAGE_ORDER[a.stage] - STAGE_ORDER[b.stage]);
 
   res.render("bookings/mybookings", { bookings: safeBookings, showDay });
 });

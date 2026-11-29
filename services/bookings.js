@@ -26,6 +26,7 @@ async function createBooking({ userId, listingId, checkIn, checkOut, guests, tod
     return await Booking.create({
       user: userId,
       listing: listingId,
+      host: listing.owner,
       checkIn: result.checkIn,
       checkOut: result.checkOut,
       nights: result.nights,
@@ -39,23 +40,46 @@ async function createBooking({ userId, listingId, checkIn, checkOut, guests, tod
   }
 }
 
-// Only the owner can cancel, and only before check-in day.
-// Done in one delete with all conditions, so it can't be raced.
+// Marks a booking cancelled and removes its nights, which frees the dates.
+// One update with all the conditions, so two clicks can't get around the rules.
+function markCancelled(filter, today, extra) {
+  return Booking.updateOne(
+    { ...filter, status: { $ne: "cancelled" }, checkIn: { $gt: today } },
+    { $set: { status: "cancelled", cancelledAt: new Date(), ...extra }, $unset: { nights: 1 } }
+  );
+}
+
+// Explains why a cancel didn't go through.
+async function whyNotCancelled(bookingId, canSee) {
+  const booking = await Booking.findById(bookingId).select("user listing status").lean();
+  if (!booking || !(await canSee(booking))) throw new BookingError("Booking not found.");
+  if (booking.status === "cancelled") throw new BookingError("This booking is already cancelled.");
+  throw new BookingError("This stay has already started or ended, so it can't be cancelled.");
+}
+
+// The guest who made the booking can cancel it before check-in day.
 async function cancelBooking({ bookingId, userId, today = todayUTC() }) {
   if (!mongoose.isValidObjectId(bookingId)) throw new BookingError("Booking not found.");
+  const { modifiedCount } = await markCancelled({ _id: bookingId, user: userId }, today, { cancelledBy: "guest" });
+  if (modifiedCount === 1) return;
+  await whyNotCancelled(bookingId, (b) => String(b.user) === String(userId));
+}
 
-  const { deletedCount } = await Booking.deleteOne({
-    _id: bookingId,
-    user: userId,
-    checkIn: { $gt: today },
-  });
-  if (deletedCount === 1) return;
+// The listing's owner can cancel a reservation before check-in day, with a reason the guest sees.
+async function hostCancelBooking({ bookingId, hostId, reason, today = todayUTC() }) {
+  if (!mongoose.isValidObjectId(bookingId)) throw new BookingError("Booking not found.");
+  const cleanReason = typeof reason === "string" ? reason.trim() : "";
+  if (!cleanReason) throw new BookingError("Please tell the guest why you're cancelling.");
+  if (cleanReason.length > 300) throw new BookingError("Please keep the reason under 300 characters.");
 
-  // Nothing deleted: work out why, to show a helpful message.
-  const booking = await Booking.findById(bookingId).select("user").lean();
-  if (!booking) throw new BookingError("Booking not found.");
-  if (String(booking.user) !== String(userId)) throw new BookingError("You can only cancel your own bookings.");
-  throw new BookingError("This stay has already started or ended, so it can't be cancelled.");
+  // Checked against the listing's real owner, not just the copy on the booking.
+  const booking = await Booking.findById(bookingId).select("listing").lean();
+  const ownsListing = async (b) => !!(await Listing.exists({ _id: b.listing, owner: hostId }));
+  if (!booking || !(await ownsListing(booking))) throw new BookingError("Booking not found.");
+
+  const { modifiedCount } = await markCancelled({ _id: bookingId }, today, { cancelledBy: "host", cancelReason: cleanReason });
+  if (modifiedCount === 1) return;
+  await whyNotCancelled(bookingId, ownsListing);
 }
 
 // Upcoming booked nights for a listing, as ["2026-12-03", ...].
@@ -73,4 +97,4 @@ async function getBookedNights(listingId, today = todayUTC()) {
   return [...days].sort();
 }
 
-module.exports = { createBooking, cancelBooking, getBookedNights, BookingError, DATES_TAKEN, DEFAULT_MAX_GUESTS };
+module.exports = { createBooking, cancelBooking, hostCancelBooking, getBookedNights, BookingError, DATES_TAKEN, DEFAULT_MAX_GUESTS };

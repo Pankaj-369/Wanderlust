@@ -1,11 +1,11 @@
 <% layout("/layouts/boilerplate.ejs") %>
 
 <%
-  const stageLabel = { "upcoming": "Upcoming", "in-progress": "In progress", "completed": "Completed" };
+  const stageLabel = { "upcoming": "Upcoming", "in-progress": "In progress", "completed": "Completed", "cancelled": "Cancelled" };
 %>
 
 <div class="wl-page">
-  <h1 class="wl-page-title">My bookings</h1>
+  <h1 class="wl-page-title">Trips</h1>
 
   <% if (bookings.length === 0) { %>
     <div class="wl-empty">
@@ -17,7 +17,7 @@
   <% } else { %>
     <div class="wl-list">
       <% bookings.forEach((booking) => { %>
-        <article class="wl-row-card <%= booking.stage === 'completed' ? 'is-past' : '' %>">
+        <article class="wl-row-card <%= ['completed', 'cancelled'].includes(booking.stage) ? 'is-past' : '' %>">
           <a href="/listings/<%= booking.listing._id %>" class="wl-row-media">
             <img src="<%= booking.listing.image && booking.listing.image.url %>" alt="<%= booking.listing.title %>" loading="lazy" decoding="async">
           </a>
@@ -33,6 +33,15 @@
               <div><dt>Guests</dt><dd><%= booking.guests %></dd></div>
               <div><dt>Total</dt><dd>₹<%= (booking.totalPrice || 0).toLocaleString("en-IN") %> <span class="wl-muted">· <%= booking.nights %> night<%= booking.nights === 1 ? "" : "s" %></span></dd></div>
             </dl>
+            <% if (booking.stage === "cancelled") { %>
+              <p class="wl-note">
+                <% if (booking.cancelledBy === "host") { %>
+                  <strong>The host cancelled this booking:</strong> “<%= booking.cancelReason %>”
+                <% } else { %>
+                  You cancelled this booking.
+                <% } %>
+              </p>
+            <% } %>
             <div class="wl-row-actions">
               <a href="/listings/<%= booking.listing._id %>" class="wl-btn-ghost">View listing</a>
               <% if (booking.canCancel) { %>

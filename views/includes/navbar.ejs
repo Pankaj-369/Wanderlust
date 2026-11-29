@@ -1,30 +1,54 @@
-<nav class="navbar navbar-expand-md navbar-light bg-white border-bottom sticky-top wl-nav">
+<%
+  // One navbar for both modes. Layouts pass hostMode: true for hosting pages.
+  const hosting = typeof hostMode !== "undefined" && hostMode;
+  // res.locals values are plain variables here (not on `locals`), so check them with typeof.
+  const path = typeof currentPath !== "undefined" ? currentPath : "";
+  const isActive = (href) => (href === "/hosting" ? path === "/hosting" || path === "/hosting/" : path.startsWith(href)) ? "is-active" : "";
+  const newCount = typeof newReservations !== "undefined" ? newReservations : 0;
+  const searchValue = typeof q !== "undefined" ? q : "";
+%>
+<nav class="navbar navbar-expand-md navbar-light bg-white border-bottom sticky-top wl-nav <%= hosting ? 'is-hosting' : '' %>">
   <div class="container-fluid">
-    <a class="navbar-brand wl-nav-brand" href="/listings"><i class="fa-regular fa-compass"></i><span>Wanderlust</span></a>
+    <a class="navbar-brand wl-nav-brand" href="<%= hosting ? '/hosting' : '/listings' %>">
+      <i class="fa-regular fa-compass"></i><span><%= hosting ? "Hosting" : "Wanderlust" %></span>
+    </a>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-label="Menu">
       <span class="navbar-toggler-icon"></span>
+      <% if (!hosting && newCount) { %><span class="wl-dot" aria-hidden="true"></span><% } %>
     </button>
 
     <div class="collapse navbar-collapse" id="navbarContent">
-      <form class="wl-search" method="get" action="/listings" role="search">
-        <input class="wl-search-input" name="q" type="search" placeholder="Search city, country or stay" aria-label="Search" value="<%= locals.q || '' %>" />
-        <button class="wl-search-btn" type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
-      </form>
+      <% if (hosting) { %>
+        <div class="navbar-nav wl-nav-tabs">
+          <a class="nav-link <%= isActive('/hosting') %>" href="/hosting">Today</a>
+          <a class="nav-link <%= isActive('/hosting/mylistings') %>" href="/hosting/mylistings">Listings</a>
+          <a class="nav-link <%= isActive('/hosting/reservations') %>" href="/hosting/reservations">Reservations</a>
+        </div>
+      <% } else { %>
+        <form class="wl-search" method="get" action="/listings" role="search">
+          <input class="wl-search-input" name="q" type="search" placeholder="Search city, country or stay" aria-label="Search" value="<%= searchValue %>" />
+          <button class="wl-search-btn" type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+        </form>
+      <% } %>
 
       <div class="navbar-nav wl-nav-links">
-        <% if (currUser) { %>
-          <a class="nav-link" href="/my/bookings">My bookings</a>
-        <% } %>
-        <% if (!currUser?.isHost) { %>
-          <a href="/hosting/hostform" class="btn wl-nav-pill">Become a host</a>
+        <% if (hosting) { %>
+          <a href="/listings" class="btn wl-nav-pill">Switch to travelling</a>
+        <% } else if (currUser && currUser.isHost) { %>
+          <a href="/hosting" class="btn wl-nav-pill">
+            Switch to hosting
+            <% if (newCount) { %><span class="wl-count" title="New reservations since your last visit"><%= newCount %> new</span><% } %>
+          </a>
         <% } else { %>
-          <a href="/hosting" class="btn wl-nav-pill">Switch to hosting</a>
+          <a href="/hosting/hostform" class="btn wl-nav-pill">Become a host</a>
         <% } %>
+
         <% if (!currUser) { %>
           <a class="nav-link" href="/signup"><b>Sign up</b></a>
           <a class="nav-link" href="/login"><b>Log in</b></a>
         <% } else { %>
+          <% if (!hosting) { %><a class="nav-link <%= isActive('/my/bookings') %>" href="/my/bookings">Trips</a><% } %>
           <a class="nav-link" href="/logout">Log out</a>
         <% } %>
       </div>

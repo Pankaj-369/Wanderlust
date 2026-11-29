@@ -13,6 +13,8 @@ const userSchema = new Schema({
     idType: String,
     idNumber: String,
     bio: String,
+    // When the host last opened the Today page. Reservations made after this are "new".
+    hostLastSeenAt: Date,
 
 });
 

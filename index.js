@@ -23,6 +23,7 @@ const passport=require("passport");
 const localStrategy=require("passport-local");
 const User=require("./models/user.js");
 const Booking=require("./models/booking.js");
+const { hostBadge } = require("./utils/hostBadge.js");
 
 const dbUrl= process.env.ATLASDB_URL;
 
@@ -110,10 +111,10 @@ app.use((req,res,next)=>{
     res.locals.success=req.flash("success");
     res.locals.error=req.flash("error");
     res.locals.currUser=req.user;
-  res.locals.showHostNavbar = false; 
-
+    res.locals.currentPath=req.path; // lets the navbar highlight the current page
     next();
 });
+app.use(hostBadge); // "2 new" reservations badge for hosts
 
 // app.get("/demouser",async(req,res)=>{
 //     let fakeUser=new User({

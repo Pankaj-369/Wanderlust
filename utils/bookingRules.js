@@ -45,6 +45,15 @@ function stayStage(checkIn, checkOut, today = todayUTC()) {
   return "upcoming";
 }
 
+// Same as stayStage, but a cancelled booking is always "cancelled".
+function bookingStage(booking, today = todayUTC()) {
+  if (booking.status === "cancelled") return "cancelled";
+  return stayStage(booking.checkIn, booking.checkOut, today);
+}
+
+// Order for lists: current and upcoming first, then completed, then cancelled.
+const STAGE_ORDER = { "in-progress": 0, "upcoming": 1, "completed": 2, "cancelled": 3 };
+
 function addDays(date, n) {
   return new Date(date.getTime() + n * DAY_MS);
 }
@@ -83,6 +92,8 @@ module.exports = {
   todayUTC,
   showDay,
   stayStage,
+  bookingStage,
+  STAGE_ORDER,
   addDays,
   nightsBetween,
   validateBooking,

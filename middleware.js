@@ -12,6 +12,15 @@ module.exports.isLoggedIn=(req,res,next)=>{
     next();
 }
 
+// Host-only pages. Use after isLoggedIn. Non-hosts are sent to the become-a-host form.
+module.exports.isHost=(req,res,next)=>{
+    if(!req.user || !req.user.isHost){
+        req.flash("error","Become a host to list your place and manage reservations.");
+        return res.redirect("/hosting/hostform");
+    }
+    next();
+}
+
 module.exports.saveRedirectUrl=(req,res,next)=>{
     if(req.session.redirectUrl){
         res.locals.redirectUrl=req.session.redirectUrl;
